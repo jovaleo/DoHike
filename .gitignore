@@ -1,0 +1,20 @@
+# Output di compilazione
+build/
+.gradle/
+.kotlin/
+pubblica/
+
+# Mai nel repository, che è pubblico: chiavi, password e tracce personali
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+*.gpx
+/firma/
+
+# Impostazioni del singolo computer
+local.properties
+.idea/
+*.iml
+.DS_Store

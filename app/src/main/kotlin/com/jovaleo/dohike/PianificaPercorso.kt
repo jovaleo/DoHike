@@ -1,0 +1,539 @@
+package com.jovaleo.dohike
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.util.Log
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import com.jovaleo.dohike.core.ArchivioZone
+import com.jovaleo.dohike.core.DifficoltaSac
+import com.jovaleo.dohike.core.Gpx
+import com.jovaleo.dohike.core.Itinerario
+import com.jovaleo.dohike.core.Meteo
+import com.jovaleo.dohike.core.MotivoFallimento
+import com.jovaleo.dohike.core.MotorePercorsi
+import com.jovaleo.dohike.core.Percorso
+import com.jovaleo.dohike.core.PercorsoAperto
+import com.jovaleo.dohike.core.PercorsoNonTrovato
+import com.jovaleo.dohike.core.Previsioni
+import com.jovaleo.dohike.core.Punto
+import com.jovaleo.dohike.core.Situazione
+import com.jovaleo.dohike.core.Testi
+import com.jovaleo.dohike.core.Zona
+import org.mapsforge.core.graphics.Cap
+import org.mapsforge.core.graphics.Join
+import org.mapsforge.core.graphics.Paint
+import org.mapsforge.core.graphics.Style
+import org.mapsforge.core.model.LatLong
+import org.mapsforge.map.android.graphics.AndroidGraphicFactory
+import org.mapsforge.map.android.view.MapView
+import org.mapsforge.map.layer.Layer
+import org.mapsforge.map.layer.overlay.Polyline
+import java.io.File
+import java.io.IOException
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+
+/**
+ * Sceglie il percorso toccando la mappa, un punto dopo l'altro nell'ordine in cui si cammina.
+ * Il risultato compare sulla mappa e nel pannello in basso.
+ */
+class PianificaPercorso(
+    private val activity: Activity,
+    private val mappa: MapView,
+    private val pannello: View,
+    private val indietro: GestoIndietro,
+    private val scopri: (Punto) -> Unit,
+    private val file: () -> FileGpx,
+) {
+    private val testata: View = pannello.findViewById(R.id.testata)
+    private val maniglia: View = pannello.findViewById(R.id.maniglia)
+    private val dettagli: View = pannello.findViewById(R.id.dettagli)
+    private val risultato: LinearLayout = pannello.findViewById(R.id.risultato)
+    private val numeri: View = pannello.findViewById(R.id.numeri)
+    private val distanza: TextView = pannello.findViewById(R.id.distanza)
+    private val tempo: TextView = pannello.findViewById(R.id.tempo)
+    private val salita: TextView = pannello.findViewById(R.id.salita)
+    private val discesa: TextView = pannello.findViewById(R.id.discesa)
+    private val difficolta: TextView = pannello.findViewById(R.id.difficolta)
+    private val messaggio: TextView = pannello.findViewById(R.id.messaggio)
+    private val avviso: TextView = pannello.findViewById(R.id.avviso)
+    private val avvisoBreve: TextView = pannello.findViewById(R.id.avviso_breve)
+    private val profilo: ProfiloView = pannello.findViewById(R.id.profilo)
+    private val esporta: View = pannello.findViewById(R.id.esporta)
+    private val togliUltimo: View = activity.findViewById(R.id.pulsante_indietro)
+    private val rigaMeteo: TextView = pannello.findViewById(R.id.meteo)
+    private val azione: Button = pannello.findViewById(R.id.azione)
+
+    private val bordo = linea(R.color.bordo_percorso, 9f)
+    private val tracciato = linea(R.color.percorso, 5f)
+    private val segni = StratoTappe(activity, alTocco = ::toccato, tenendoPremuto = ::aggiungi)
+
+    /** Da mettere sopra la mappa, in quest'ordine. */
+    val strati: List<Layer> = listOf(bordo, tracciato, segni)
+
+    // I dati si riscaricano: non devono finire nella copia di sicurezza di Android.
+    private val archivio = ArchivioZone(File(activity.noBackupFilesDir, "zone"))
+    private val motore = MotorePercorsi(
+        File(activity.noBackupFilesDir, "zone"),
+        File(activity.noBackupFilesDir, "regole"),
+    )
+    private val ricordo = Registrazione.percorsoAperto(activity)
+    private val lavori = Executors.newSingleThreadExecutor()
+    private val meteo = Meteo()
+    private val lavoriMeteo = Executors.newSingleThreadExecutor()
+    private var finestra: AlertDialog? = null
+
+    private val limite = DifficoltaSac.MASSIMA_DI_PARTENZA.name
+
+    private var itinerario = Itinerario()
+
+    private var consiglio: Toast? = null
+
+    /** Se c'è posto per mettere le cose una accanto all'altra. */
+    private var affiancati = true
+
+    /** Se il pannello mostra anche i dettagli del percorso. */
+    var aperto = false
+        private set
+
+    /** Il percorso che si vede nel pannello, se c'è. */
+    private var daEsportare: Percorso? = null
+
+    /** Cambia a ogni richiesta: le risposte alle richieste vecchie si buttano. */
+    @Volatile
+    private var richiesta = 0
+
+    /** Lo scaricamento in corso, se c'è: messo a vero si ferma. */
+    private var scaricamento: AtomicBoolean? = null
+        set(valore) {
+            field = valore
+            pannello.keepScreenOn = valore != null
+        }
+
+    init {
+        togliUltimo.setOnClickListener { togliUltimo() }
+        esporta.setOnClickListener { daEsportare?.let(::esporta) }
+        ascoltaDita()
+        pannello.findViewById<View>(R.id.cancella).setOnClickListener { cancella() }
+    }
+
+    /** Rimette sulla mappa il percorso dell'ultima volta. La prima volta di tutte spiega come si fa. */
+    fun riprendi() {
+        if (ricordo.maiUsato) {
+            scrivi(activity.getString(R.string.tocca_partenza), R.string.ho_capito) {
+                pannello.visibility = View.GONE
+                ricorda { ricorda(emptyList<Punto>()) }
+            }
+            dettagli.visibility = View.GONE
+            pannello.visibility = View.VISIBLE
+            return
+        }
+        val tappe = ricordo.tappe
+        if (tappe.isNotEmpty()) cambia(Itinerario(tappe)) else ricordo.percorso?.let(::mostraImportato)
+    }
+
+    /** Durante l'uscita segna sul profilo dove si è arrivati. */
+    fun segnaDoveSono(situazione: Situazione?) {
+        profilo.doveSono = situazione?.takeIf { it.sulPercorso }?.fattiM
+    }
+
+    /**
+     * Camminando un tocco involontario non deve cambiare il percorso, e un percorso importato non si
+     * ritrova con un altro tocco: in questi casi bisogna tenere premuto.
+     */
+    private fun toccato(punto: Punto) {
+        val importato = itinerario.tappe.isEmpty() && daEsportare != null
+        if (!importato && Registrazione.traccia == null) {
+            aggiungi(punto)
+            return
+        }
+        consiglio?.cancel()
+        consiglio = Toast.makeText(activity, R.string.tieni_premuto, Toast.LENGTH_SHORT).also { it.show() }
+    }
+
+    /** Un giro di pochi punti si rifà subito; per il resto si chiede conferma. */
+    private fun cancella() {
+        val siRifaSubito = itinerario.tappe.size in 1..2 && Registrazione.traccia == null
+        if (siRifaSubito) cambia(Itinerario()) else chiedi(R.string.cancellare_percorso, R.string.cancella) { cambia(Itinerario()) }
+    }
+
+    private fun togliUltimo() {
+        val senza = itinerario.senzaUltimo()
+        if (Registrazione.traccia == null) cambia(senza) else chiedi(R.string.togliere_ultimo, R.string.togli) { cambia(senza) }
+    }
+
+    private fun chiedi(domanda: Int, conferma: Int, azione: () -> Unit) {
+        finestra?.dismiss()
+        finestra = AlertDialog.Builder(activity)
+            .setMessage(domanda)
+            .setPositiveButton(conferma) { _, _ -> azione() }
+            .setNegativeButton(R.string.annulla, null)
+            .show()
+    }
+
+    private fun ricorda(che: PercorsoAperto.() -> Unit) = try {
+        ricordo.che()
+    } catch (e: IOException) {
+        Log.w("DoHike", "Percorso non conservato", e)
+        Unit
+    }
+
+    /** I punti scelti, o tutto il tracciato se il percorso viene da un file. */
+    fun punti(): List<Punto> =
+        itinerario.tappe.ifEmpty { daEsportare?.punti.orEmpty().map { it.punto } }
+
+    /** Prosegue il percorso fino a questo punto, come se lo si toccasse sulla mappa. */
+    fun aggiungi(punto: Punto) {
+        cambia(itinerario.aggiungi(punto))
+        scopri(punto)
+    }
+
+    /** Mostra un percorso già fatto, per esempio letto da un file. Toccando la mappa se ne comincia un altro. */
+    fun mostraImportato(percorso: Percorso) {
+        cambia(Itinerario())
+        pannello.visibility = View.VISIBLE
+        togliUltimo.visibility = View.GONE
+        mostra(percorso, emptyList())
+    }
+
+    fun chiudi() {
+        richiesta++
+        fermaScaricamento()
+        motore.interrompi()
+        lavori.shutdown()
+        lavoriMeteo.shutdown()
+        finestra?.dismiss()
+    }
+
+    /** Mette il profilo accanto ai numeri, o sotto se il pannello è stretto o le scritte sono grandi. */
+    fun disponi(affiancati: Boolean) {
+        this.affiancati = affiancati
+        val altezza = activity.resources.getDimensionPixelSize(R.dimen.altezza_profilo)
+        val spazio = activity.resources.getDimensionPixelSize(R.dimen.margine)
+        risultato.orientation = if (affiancati) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        profilo.layoutParams =
+            if (affiancati) LinearLayout.LayoutParams(0, altezza, 1f).apply { marginStart = 2 * spazio }
+            else LinearLayout.LayoutParams(MATCH_PARENT, altezza).apply { topMargin = spazio }
+        mettiInVista()
+    }
+
+    /**
+     * Con un percorso il pannello si apre e si chiude, e da chiuso mostra solo i numeri.
+     * Senza percorso c'è solo un messaggio, e resta tutto in vista.
+     */
+    private fun mettiInVista() {
+        val percorso = daEsportare
+        val intero = aperto || percorso == null
+        testata.visibility = if (percorso == null) View.GONE else View.VISIBLE
+        dettagli.visibility = if (intero) View.VISIBLE else View.GONE
+        profilo.visibility = if (percorso?.conQuote == true && (intero || affiancati)) View.VISIBLE else View.GONE
+        avvisoBreve.visibility = if (!intero && avviso.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        maniglia.contentDescription = activity.getString(if (aperto) R.string.chiudi_dettagli else R.string.apri_dettagli)
+        indietro.aggiorna("dettagli", aperto && percorso != null) { apri(false) }
+    }
+
+    private fun apri(quanto: Boolean) {
+        if (aperto == quanto) return
+        aperto = quanto
+        TransitionManager.beginDelayedTransition(pannello.parent as ViewGroup, AutoTransition().setDuration(150))
+        mettiInVista()
+    }
+
+    /** Si apre e si chiude con un tocco o trascinando. */
+    private fun ascoltaDita() {
+        val scatto = 16 * activity.resources.displayMetrics.density
+        val gesti = GestureDetector(activity, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapUp(e: MotionEvent) = testata.performClick()
+            override fun onScroll(inizio: MotionEvent?, ora: MotionEvent, dx: Float, dy: Float): Boolean {
+                val spostato = ora.rawY - (inizio ?: return false).rawY
+                if (abs(spostato) > scatto) apri(spostato < 0)
+                return true
+            }
+        })
+        testata.setOnClickListener { apri(!aperto) }
+        testata.setOnTouchListener { _, evento -> gesti.onTouchEvent(evento) }
+    }
+
+    private fun cambia(nuovo: Itinerario) {
+        itinerario = nuovo
+        richiesta++
+        motore.interrompi()
+        segni.mostra(nuovo.tappe)
+        disegna(null)
+        Registrazione.percorso = null
+        ricorda { ricorda(nuovo.tappe) }
+        togliUltimo.visibility = if (nuovo.tappe.isEmpty()) View.GONE else View.VISIBLE
+        pannello.visibility = if (nuovo.tappe.isEmpty()) View.GONE else View.VISIBLE
+
+        if (!nuovo.completo) {
+            fermaScaricamento()
+            scrivi(activity.getString(R.string.tocca_arrivo))
+        } else if (scaricamento == null) {
+            cercaPercorso()
+        }
+        // Se i dati si stanno scaricando si continua: alla fine si calcola con i punti nuovi.
+    }
+
+    private fun cercaPercorso() {
+        val mancanti = archivio.mancanti(itinerario.tappe)
+        if (mancanti.isEmpty()) calcola() else chiediDati(mancanti)
+    }
+
+    // Calcolo
+
+    private fun calcola() {
+        val tappe = itinerario.tappe
+        scrivi(activity.getString(R.string.calcolo))
+        inDisparte({ mia ->
+            motore.calcola(tappe, annullato = { mia != richiesta })
+        }) { esito ->
+            esito.onSuccess { mostra(it, tappe) }.onFailure { scrivi(spiega(it)) }
+        }
+    }
+
+    private fun mostra(percorso: Percorso, tappe: List<Punto>) {
+        disegna(percorso)
+        Registrazione.percorso = percorso
+        val fuori = if (tappe.isEmpty()) 0.0 else percorso.distanzaDalleTappe(tappe)
+        scrivi(
+            when {
+                fuori >= LONTANO_M -> activity.getString(R.string.fuori_dai_sentieri, Testi.distanza(fuori))
+                !percorso.conQuote -> activity.getString(R.string.senza_quote)
+                else -> ""
+            },
+        )
+        daEsportare = percorso
+        ricorda { ricorda(percorso) }
+        esporta.visibility = View.VISIBLE
+        mostraNumeri(percorso)
+        if (percorso.senzaDifficoltaM >= MINIMO_DA_SEGNALARE_M) {
+            avviso.text = activity.getString(
+                R.string.senza_difficolta,
+                Testi.distanza(percorso.senzaDifficoltaM),
+                limite,
+            )
+            avviso.visibility = View.VISIBLE
+            avvisoBreve.text =
+                activity.getString(R.string.senza_difficolta_breve, Testi.distanza(percorso.senzaDifficoltaM))
+        }
+        profilo.mostra(percorso)
+        mettiInVista()
+        tappe.lastOrNull()?.let(scopri)
+        chiediMeteo(percorso)
+    }
+
+    /** Le previsioni per il punto più alto, dove il tempo è peggiore. Senza rete non compare nulla. */
+    private fun chiediMeteo(percorso: Percorso) {
+        val cima = percorso.punti.maxByOrNull { it.quotaM ?: 0.0 } ?: return
+        lavoriMeteo.execute {
+            val esito = runCatching { meteo.previsioni(cima.punto, cima.quotaM) }
+            esito.onFailure { Log.w("DoHike", "Meteo non disponibile", it) }
+            val previsioni = esito.getOrNull() ?: return@execute
+            activity.runOnUiThread { if (daEsportare === percorso) mostraMeteo(previsioni, percorso, cima.quotaM) }
+        }
+    }
+
+    private fun mostraMeteo(previsioni: Previsioni, percorso: Percorso, quotaM: Double?) {
+        val adesso = LocalDateTime.now()
+        val ore = previsioni.tra(adesso, adesso.plusMinutes(maxOf(60, percorso.tempo.inWholeMinutes)))
+        if (ore.isEmpty()) return
+        val tramonto = previsioni.prossimoTramonto(adesso)?.format(ORA).orEmpty()
+        rigaMeteo.text = activity.getString(R.string.meteo_ora, Meteo.riassunto(ore), tramonto)
+        rigaMeteo.visibility = View.VISIBLE
+        rigaMeteo.setOnClickListener {
+            val righe = previsioni.ore.filter { it.ora.plusHours(1) > adesso }.take(ORE_MOSTRATE)
+                .joinToString("\n") { "${it.ora.format(ORA)}  ${Meteo.riga(it)}" }
+            finestra?.dismiss()
+            finestra = AlertDialog.Builder(activity)
+                .setTitle(activity.getString(R.string.meteo_titolo, Testi.quota(quotaM ?: 0.0)))
+                .setMessage(
+                    listOf(activity.getString(R.string.meteo_legenda), righe, activity.getString(R.string.fonte_meteo))
+                        .joinToString("\n\n"),
+                )
+                .setPositiveButton(R.string.chiudi, null)
+                .show()
+        }
+    }
+
+    private fun esporta(percorso: Percorso) {
+        val nome = activity.getString(R.string.nome_percorso, Testi.distanza(percorso.distanzaM))
+        file().esporta(nome, Gpx.scrivi(nome, percorso))
+    }
+
+    private fun mostraNumeri(percorso: Percorso) {
+        val lungo = Testi.distanza(percorso.distanzaM)
+        val dura = Testi.tempo(percorso.tempo)
+        val su = Testi.quota(percorso.salitaM)
+        val giu = Testi.quota(percorso.discesaM)
+        distanza.text = conUnitaPiccole(lungo)
+        tempo.text = conUnitaPiccole(dura)
+        salita.text = activity.getString(R.string.salita, su)
+        discesa.text = activity.getString(R.string.discesa, giu)
+        salita.visibility = if (percorso.conQuote) View.VISIBLE else View.GONE
+        discesa.visibility = salita.visibility
+        difficolta.text = percorso.difficolta?.name
+        difficolta.visibility = if (percorso.difficolta == null) View.GONE else View.VISIBLE
+
+        // Chi usa la lettura dello schermo sente una frase sola invece di numeri sparsi.
+        numeri.contentDescription = listOfNotNull(
+            activity.getString(R.string.riepilogo, lungo, dura),
+            if (percorso.conQuote) activity.getString(R.string.dislivelli, su, giu) else null,
+            percorso.difficolta?.let { activity.getString(R.string.fino_a_difficolta, it.name) },
+        ).joinToString(". ")
+    }
+
+    /** In "3 h 30 min" fa risaltare i numeri. */
+    private fun conUnitaPiccole(testo: String) = SpannableString(testo).apply {
+        for (unita in Regex("[a-z]+").findAll(testo)) {
+            setSpan(
+                RelativeSizeSpan(0.6f),
+                unita.range.first,
+                unita.range.last + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+    }
+
+    private fun spiega(errore: Throwable): String {
+        Log.w("DoHike", "Percorso non calcolato", errore)
+        val testo = when ((errore as? PercorsoNonTrovato)?.motivo) {
+            MotivoFallimento.LONTANO_DAI_SENTIERI -> R.string.errore_lontano
+            MotivoFallimento.NESSUN_COLLEGAMENTO -> R.string.errore_collegamento
+            MotivoFallimento.TROPPO_LUNGO -> R.string.errore_troppo_lungo
+            else -> R.string.errore_percorso
+        }
+        return activity.getString(testo, limite)
+    }
+
+    // Dati dei sentieri
+
+    private fun chiediDati(zone: List<Zona>) {
+        scrivi(activity.getString(R.string.controllo_dati))
+        inDisparte({ zone.sumOf { archivio.dimensione(it) } }) { esito ->
+            esito.onSuccess { byte ->
+                scrivi(activity.getString(R.string.servono_dati, Testi.peso(byte)), R.string.scarica) {
+                    scarica(zone, byte)
+                }
+            }.onFailure { datiNonRaggiungibili(it) }
+        }
+    }
+
+    private fun scarica(zone: List<Zona>, totale: Long) {
+        val annullato = AtomicBoolean()
+        scaricamento = annullato
+        avanzamento(0, totale)
+        lavori.execute {
+            val esito = runCatching {
+                var finite = 0L
+                var ultimoMega = 0L
+                for (zona in zone) {
+                    var diQuesta = 0L
+                    archivio.scarica(zona) { byte ->
+                        diQuesta = byte
+                        val mega = (finite + byte) / 1_000_000
+                        if (mega != ultimoMega) {
+                            ultimoMega = mega
+                            activity.runOnUiThread {
+                                if (scaricamento === annullato) avanzamento(finite + byte, totale)
+                            }
+                        }
+                        !annullato.get()
+                    }
+                    finite += diQuesta
+                }
+            }
+            activity.runOnUiThread {
+                if (scaricamento === annullato) {
+                    scaricamento = null
+                    esito.onSuccess { cercaPercorso() }.onFailure { datiNonRaggiungibili(it) }
+                }
+            }
+        }
+    }
+
+    private fun avanzamento(byte: Long, totale: Long) {
+        scrivi(activity.getString(R.string.scarico_dati, Testi.peso(byte), Testi.peso(totale)))
+    }
+
+    private fun fermaScaricamento() {
+        scaricamento?.set(true)
+        scaricamento = null
+    }
+
+    private fun datiNonRaggiungibili(errore: Throwable) {
+        Log.w("DoHike", "Dati dei sentieri non scaricati", errore)
+        scrivi(activity.getString(R.string.dati_non_raggiungibili), R.string.riprova) { cercaPercorso() }
+    }
+
+    // Schermata
+
+    /** Scrive nel pannello, che resta senza percorso e, se non serve, senza il pulsante a destra. */
+    private fun scrivi(testo: String, pulsante: Int? = null, alTocco: () -> Unit = {}) {
+        messaggio.text = testo
+        messaggio.visibility = if (testo.isEmpty()) View.GONE else View.VISIBLE
+        avviso.visibility = View.GONE
+        rigaMeteo.visibility = View.GONE
+        esporta.visibility = View.GONE
+        daEsportare = null
+        profilo.mostra(null)
+        mettiInVista()
+        azione.visibility = if (pulsante == null) View.GONE else View.VISIBLE
+        pulsante?.let(azione::setText)
+        azione.setOnClickListener { alTocco() }
+    }
+
+    private fun disegna(percorso: Percorso?) {
+        val punti = percorso?.punti.orEmpty().map { LatLong(it.punto.latitudine, it.punto.longitudine) }
+        for (linea in listOf(bordo, tracciato)) {
+            linea.clear()
+            linea.addPoints(punti)
+        }
+        mappa.layerManager.redrawLayers()
+    }
+
+    private fun linea(colore: Int, larghezzaDp: Float): Polyline {
+        val pennello: Paint = AndroidGraphicFactory.INSTANCE.createPaint()
+        pennello.setColor(activity.getColor(colore))
+        pennello.setStyle(Style.STROKE)
+        pennello.setStrokeWidth(larghezzaDp * activity.resources.displayMetrics.density)
+        pennello.setStrokeCap(Cap.ROUND)
+        pennello.setStrokeJoin(Join.ROUND)
+        return Polyline(pennello, AndroidGraphicFactory.INSTANCE)
+    }
+
+    /** Fa un lavoro lungo e ne riporta l'esito, se intanto non è arrivata un'altra richiesta. */
+    private fun <T> inDisparte(lavoro: (Int) -> T, alTermine: (Result<T>) -> Unit) {
+        val mia = ++richiesta
+        lavori.execute {
+            if (mia != richiesta) return@execute
+            val esito = runCatching { lavoro(mia) }
+            activity.runOnUiThread { if (mia == richiesta) alTermine(esito) }
+        }
+    }
+
+    private companion object {
+        const val ORE_MOSTRATE = 18
+        val ORA: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
+        const val LONTANO_M = 250.0
+
+        /** Sotto i 5 metri la distanza si scriverebbe "0 m". */
+        const val MINIMO_DA_SEGNALARE_M = 5.0
+    }
+}

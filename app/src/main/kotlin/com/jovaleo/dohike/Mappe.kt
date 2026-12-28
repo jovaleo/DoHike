@@ -1,0 +1,237 @@
+package com.jovaleo.dohike
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.SharedPreferences
+import android.util.Log
+import android.view.View
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.widget.TextView
+import android.widget.Toast
+import com.jovaleo.dohike.core.ArchivioMappe
+import com.jovaleo.dohike.core.MappaOffline
+import com.jovaleo.dohike.core.Testi
+import org.mapsforge.map.android.graphics.AndroidGraphicFactory
+import org.mapsforge.map.android.view.MapView
+import org.mapsforge.map.datastore.MultiMapDataStore
+import org.mapsforge.map.layer.Layer
+import org.mapsforge.map.layer.renderer.TileRendererLayer
+import org.mapsforge.map.reader.MapFile
+import org.mapsforge.map.rendertheme.ExternalRenderTheme
+import org.mapsforge.map.rendertheme.XmlRenderThemeStyleMenu
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Sceglie tra la mappa online e quella salvata sul telefono, e scarica le zone. */
+class Mappe(
+    private val activity: Activity,
+    private val mappa: MapView,
+    private val online: List<Layer>,
+    private val memoria: SharedPreferences,
+) {
+    // Le mappe si riscaricano: non devono finire nella copia di sicurezza di Android.
+    private val archivio = ArchivioMappe(File(activity.noBackupFilesDir, "mappe"))
+    private val lavori = Executors.newSingleThreadExecutor()
+    private var finestra: AlertDialog? = null
+    private var scaricamento: AtomicBoolean? = null
+
+    /** La mappa disegnata dal telefono, se la si sta usando. */
+    private var salvata: TileRendererLayer? = null
+
+    private var senzaRete: Boolean
+        get() = memoria.getBoolean(SENZA_RETE, false)
+        set(valore) = memoria.edit().putBoolean(SENZA_RETE, valore).apply()
+
+    init {
+        activity.findViewById<View>(R.id.pulsante_mappe).setOnClickListener { apri() }
+        mostra()
+    }
+
+    fun chiudi() {
+        scaricamento?.set(true)
+        scaricamento = null
+        finestra?.dismiss()
+        lavori.shutdown()
+    }
+
+    /** Mette sotto a tutto la mappa scelta. */
+    private fun mostra() {
+        salvata?.let {
+            mappa.layerManager.layers.remove(it)
+            it.onDestroy()
+        }
+        salvata = null
+        if (senzaRete) {
+            try {
+                salvata = creaSalvata()?.also { mappa.layerManager.layers.add(0, it) }
+            } catch (e: Exception) {
+                // Un file rovinato non deve impedire di aprire l'app: si torna alla mappa online.
+                Log.w("DoHike", "Mappa salvata non leggibile", e)
+                avvisa(R.string.mappa_illeggibile)
+            }
+        }
+        online.forEach { it.setVisible(salvata == null) }
+        activity.findViewById<TextView>(R.id.fonti)
+            .setText(if (salvata == null) R.string.fonti_mappa else R.string.fonti_mappa_salvata)
+        mappa.layerManager.redrawLayers()
+    }
+
+    private fun creaSalvata(): TileRendererLayer? {
+        val presenti = archivio.presenti()
+        if (presenti.isEmpty()) return null
+
+        val dati = MultiMapDataStore(MultiMapDataStore.DataPolicy.RETURN_ALL)
+        presenti.forEach { dati.addMapDataStore(MapFile(archivio.file(it)), false, false) }
+        val immagini = mappa.memoriaImmagini(activity, "salvata", conserva = false)
+        val strato = TileRendererLayer(
+            immagini,
+            dati,
+            mappa.model.mapViewPosition,
+            false,
+            true,
+            false,
+            AndroidGraphicFactory.INSTANCE,
+        )
+        strato.setXmlRenderTheme(ExternalRenderTheme(archivio.tema, ::perCamminare))
+        return strato
+    }
+
+    /** Del tema prende lo stile per l'escursionismo, con i segnavia dei sentieri. */
+    private fun perCamminare(menu: XmlRenderThemeStyleMenu): Set<String>? {
+        val stile = menu.getLayer("elv-hiking") ?: menu.getLayer(menu.defaultValue) ?: return null
+        val aggiunte = stile.overlays.filter { it.isEnabled || it.id == "elv-waymarks" }
+        return stile.categories + aggiunte.flatMap { it.categories }
+    }
+
+    // Scelta
+
+    private fun apri() {
+        val presenti = archivio.presenti()
+        val righe = mutableListOf<Pair<String, () -> Unit>>()
+        righe += segnata(R.string.mappa_online, salvata == null) to { usa(false) }
+        if (presenti.isNotEmpty()) {
+            righe += segnata(R.string.mappa_senza_rete, salvata != null) to { usa(true) }
+        }
+        for (zona in MappaOffline.entries) {
+            val nome = activity.getString(nome(zona))
+            righe +=
+                if (zona in presenti) {
+                    activity.getString(R.string.elimina_mappa, nome, Testi.peso(zona.sulTelefono)) to { chiediElimina(zona) }
+                } else {
+                    activity.getString(R.string.scarica_mappa, nome, Testi.peso(zona.daScaricare)) to { chiediScarica(zona) }
+                }
+        }
+        righe += activity.getString(R.string.legenda) to {
+            finestra = Legenda(activity).apri(mappaSalvata = salvata != null)
+        }
+        apri(
+            AlertDialog.Builder(activity)
+                .setTitle(R.string.mappe)
+                .setItems(righe.map { it.first }.toTypedArray()) { _, quale -> righe[quale].second() }
+                .setNegativeButton(R.string.chiudi, null),
+        )
+    }
+
+    private fun segnata(testo: Int, scelta: Boolean) = (if (scelta) "● " else "○ ") + activity.getString(testo)
+
+    private fun usa(salvate: Boolean) {
+        senzaRete = salvate
+        mostra()
+    }
+
+    private fun nome(zona: MappaOffline) = when (zona) {
+        MappaOffline.ITALIA_NORD -> R.string.italia_nord
+        MappaOffline.ITALIA_SUD -> R.string.italia_sud
+    }
+
+    private fun chiediElimina(zona: MappaOffline) = apri(
+        AlertDialog.Builder(activity)
+            .setMessage(activity.getString(R.string.eliminare_mappa, activity.getString(nome(zona))))
+            .setPositiveButton(R.string.elimina) { _, _ ->
+                archivio.elimina(zona)
+                mostra()
+            }
+            .setNegativeButton(R.string.annulla, null),
+    )
+
+    // Scaricamento
+
+    private fun chiediScarica(zona: MappaOffline) {
+        if (activity.noBackupFilesDir.usableSpace < zona.sulTelefono + RISERVA) {
+            avvisa(R.string.poco_spazio)
+            return
+        }
+        apri(
+            AlertDialog.Builder(activity)
+                .setTitle(nome(zona))
+                .setMessage(
+                    activity.getString(
+                        R.string.scaricare_mappa,
+                        Testi.peso(zona.daScaricare),
+                        Testi.peso(zona.sulTelefono),
+                    ),
+                )
+                .setPositiveButton(R.string.scarica) { _, _ -> scarica(zona) }
+                .setNegativeButton(R.string.annulla, null),
+        )
+    }
+
+    private fun scarica(zona: MappaOffline) {
+        val annullato = AtomicBoolean()
+        scaricamento = annullato
+        apri(
+            AlertDialog.Builder(activity)
+                .setTitle(nome(zona))
+                .setMessage(avanzamento(0, zona))
+                .setCancelable(false)
+                .setNegativeButton(R.string.annulla) { _, _ -> annullato.set(true) },
+        )
+        val questa = finestra
+        activity.window.addFlags(FLAG_KEEP_SCREEN_ON)
+        lavori.execute {
+            var ultimi = 0L
+            val esito = runCatching {
+                archivio.scarica(zona) { byte ->
+                    if (byte - ultimi >= OGNI_BYTE) {
+                        ultimi = byte
+                        activity.runOnUiThread { if (questa?.isShowing == true) questa.setMessage(avanzamento(byte, zona)) }
+                    }
+                    !annullato.get()
+                }
+            }
+            activity.runOnUiThread {
+                // Se la schermata si sta chiudendo non c'è più nulla da mostrare.
+                if (scaricamento !== annullato) return@runOnUiThread
+                scaricamento = null
+                activity.window.clearFlags(FLAG_KEEP_SCREEN_ON)
+                questa?.dismiss()
+                esito.onSuccess {
+                    usa(true)
+                    avvisa(R.string.mappa_pronta)
+                }.onFailure {
+                    if (!annullato.get()) {
+                        Log.w("DoHike", "Mappa non scaricata", it)
+                        avvisa(R.string.mappa_non_scaricata)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun avanzamento(byte: Long, zona: MappaOffline) =
+        activity.getString(R.string.scarico_mappa, Testi.peso(byte), Testi.peso(zona.daScaricare))
+
+    private fun apri(nuova: AlertDialog.Builder) {
+        finestra?.dismiss()
+        finestra = nuova.show()
+    }
+
+    private fun avvisa(testo: Int) = Toast.makeText(activity, testo, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        const val SENZA_RETE = "senza-rete"
+        const val RISERVA = 200_000_000L
+        const val OGNI_BYTE = 5_000_000L
+    }
+}

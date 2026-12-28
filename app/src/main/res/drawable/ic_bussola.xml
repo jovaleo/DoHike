@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'ago di una bussola: la punta rossa segna il nord. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M12,2 L16,12 L8,12 Z" />
+    <path
+        android:fillColor="#9E9E9E"
+        android:pathData="M12,22 L16,12 L8,12 Z" />
+</vector>

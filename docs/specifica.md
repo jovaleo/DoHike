@@ -1,0 +1,90 @@
+# DoHike – specifica di progetto
+
+27 dicembre 2026 · bozza da rivedere
+
+## Obiettivo
+
+Un'app Android personale per camminare sui sentieri, al posto di Outdooractive. La funzione centrale: si tocca sulla mappa un punto di partenza e uno di arrivo, e il percorso passa dai sentieri invece che in linea retta.
+
+Due punti fermi:
+
+- **Solo a piedi.** Niente scelta tra bici, auto e piedi: regole di calcolo e tempi sono sempre quelli di chi cammina.
+- **Uso personale.** Si installa dalle release di GitHub, non dal Play Store.
+
+## Mappe e sentieri
+
+I sentieri vengono da OpenStreetMap, dove li inseriscono i volontari e il CAI.
+
+- **Oggi, con la rete:** la mappa topografica di OpenTopoMap, con curve di livello, e sopra i percorsi segnati di Waymarked Trails. Le immagini già viste restano sul telefono per un mese.
+- **Google Maps, con la rete:** un pulsante apre la vista satellite nel punto che si sta guardando, per vedere cosa c'è intorno. Se c'è un percorso si può anche mandare a Google Maps i suoi punti, al massimo 9 oltre a partenza e arrivo, con un tracciato a piedi che ricalcola Google, oppure farsi portare in auto alla partenza. Dentro DoHike le immagini di Google non si usano.
+- **Ricerca dei posti, con la rete:** si scrive il nome di una cima, una foce o un paese e lo si sceglie dall'elenco, prima quelli vicini. La mappa si sposta lì e il posto si può aggiungere al percorso. Usa Nominatim, il servizio di OpenStreetMap: una ricerca alla volta, solo quando la si chiede.
+- **Senza rete:** un file per zona da scaricare una volta, disegnato dal telefono con Mapsforge. Sono le mappe di OpenAndroMaps, con curve di livello ogni 10 metri, disegnate con il tema Elevate per l'escursionismo (licenza CC BY-NC-ND 4.0). Le zone sono due: Italia Nord, fino a 43° di latitudine, che comprende quasi tutta la Toscana, e Italia Sud. Un pulsante passa dalla mappa online a quella salvata.
+- **Rotazione:** la mappa si gira con due dita. Quando il nord non è in alto compare a destra una bussola: toccandola la mappa si raddrizza. I segni e i numeri restano dritti.
+- **Impianti:** funivie, ovovie e seggiovie sono in evidenza su entrambe le mappe, anche senza rete, con un segno per tipo e da vicino il nome. I tracciati sono dentro l'app, ricavati da OpenStreetMap (`strumenti/impianti`): non dicono se un impianto è aperto.
+- **Legenda:** dal pulsante delle mappe si apre la spiegazione dei segni dell'app e di quelli della mappa in uso: difficoltà dei sentieri, strade, rifugi, funivie, ovovie e seggiovie.
+
+I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non per scaricare intere regioni.
+
+## Schermata
+
+- **In alto:** la barra di ricerca, con accanto l'elenco delle uscite. Mentre si registra o si riguarda un'uscita, al suo posto c'è il riquadro con i numeri.
+- **Pulsanti:** in basso a sinistra «Registra» e la freccia che toglie l'ultimo punto, a destra le mappe, Google Maps e la propria posizione. Tenendo premuto un pulsante compare che cosa fa.
+- **Tasto indietro:** chiude prima i dettagli del percorso o l'uscita che si riguarda, e solo dopo esce dall'app.
+- **Spazio:** la posizione, i posti cercati e i percorsi si centrano nella parte di mappa che barra e pannello lasciano libera. Se il pannello copre il punto appena toccato, la mappa si sposta.
+- **Primo avvio:** un messaggio spiega come si sceglie un percorso.
+
+## Calcolo del percorso
+
+- **Motore:** BRouter (licenza MIT), dentro l'app. Calcola sul telefono, senza rete, con i dati scaricati prima per zona. L'app li chiede la prima volta che servono: un quadrato di 5 gradi, circa 80 MB per la Toscana.
+- **Regole:** il profilo `hiking-mountain`, che preferisce i percorsi segnati e scarta i sentieri oltre una difficoltà massima (scala SAC, da T1 a T6): di partenza T2, che lascia fuori i sentieri per escursionisti esperti (EE) e i tratti con corde o catene. Le ferrate sono sempre vietate, qualunque sia il limite.
+- **Difficoltà non indicata:** i sentieri di cui OpenStreetMap non dice la difficoltà restano ammessi, ma l'app avvisa con quanti chilometri sono. Strade, strade forestali, piste ciclabili, marciapiedi e vialetti non contano, a meno che il fondo o altre indicazioni dicano che sono sentieri. Accanto ai numeri del percorso compare il grado più alto tra quelli indicati.
+- **Correzioni:** un punto intermedio obbliga il percorso a passare di lì. Un punto si mette toccando la mappa o tenendo premuto. I punti si percorrono nell'ordine in cui si toccano: il primo è la partenza, l'ultimo l'arrivo, quelli in mezzo sono i punti intermedi. Sulla mappa sono numerati, con il numero di lato per non coprire il punto. Una freccia indietro sulla mappa toglie l'ultimo.
+- **Pannello:** chiuso mostra distanza, tempo, salita, discesa e, in breve, l'avviso sulla difficoltà. Si apre toccandolo o trascinandolo in su, e mostra profilo, avviso intero, meteo e pulsanti per esportare o cancellare.
+- **Tempi:** `StimaTempi`, con la norma DIN 33466: 4 km/h in piano, 300 m/h in salita, 500 m/h in discesa; al più lungo dei due tempi si somma metà dell'altro. 10 km con 600 m di salita fanno 3 ore e mezza.
+
+## Registrazione dell'uscita
+
+- **Durante:** un pulsante comincia, un riquadro in alto mostra strada, tempo in cammino, salita e discesa. Continua a schermo spento, con una notifica sempre visibile come chiede Android, che dice strada, tempo e quanto manca. Se Android ferma la registrazione, un avviso invita a riprenderla. Ogni punto si salva subito: se l'app si chiude, alla riapertura l'uscita riprende.
+- **Con un percorso sulla mappa:** il riquadro dice quanta strada e quanta salita mancano, a che ora si arriva e se è dopo il tramonto, calcolato sul telefono senza rete. Sul profilo un punto segna dove si è. Dice anche quando si è lontani dal percorso o il GPS è spento o senza segnale.
+- **Tocchi involontari:** mentre si registra, o con un percorso importato, un tocco non cambia il percorso: bisogna tenere premuto. Cancellarlo o togliere un punto chiede conferma.
+- **Percorso conservato:** il percorso sulla mappa resta anche se si chiude l'app, e alla riapertura si riprende da lì.
+- **Pulizia del segnale:** si scartano le posizioni imprecise, da fermi o impossibili a piedi. Le soste non contano nel tempo in cammino. I dislivelli sotto gli 8 metri non contano, perché la quota del GPS balla.
+- **Foto:** durante l'uscita un pulsante apre la fotocamera. La foto finisce nella galleria e sulla mappa compare dove si era; toccandola si apre. Serve Android 10 o successivo.
+- **Archivio:** un file GPX per uscita, nella memoria dell'app. Si riguarda sulla mappa o si elimina.
+
+## Meteo
+
+Con la rete, sotto i numeri del percorso compare una riga con il tempo previsto da adesso all'arrivo, nel punto più alto: cielo, temperatura, pioggia, raffiche di vento e ora del tramonto. Toccandola si vedono le prossime 18 ore. Le previsioni sono di Open-Meteo (CC BY 4.0), gratuite e senza chiave.
+
+## File GPX e avviso
+
+- **Importare:** dall'elenco delle uscite si apre un file GPX, che compare come percorso. La difficoltà nel file non c'è, quindi l'avviso la dà come non indicata per tutta la lunghezza.
+- **Esportare:** sia i percorsi calcolati sia le uscite registrate, dove si vuole.
+- **Avviso:** se si registra con un percorso sulla mappa, il telefono suona e vibra quando ci si allontana di oltre 50 metri, più l'errore del GPS, per tre posizioni di fila. Comincia a controllare solo dopo che si è saliti sul percorso.
+
+## Tecnologie
+
+| Parte | Scelta | Perché |
+| --- | --- | --- |
+| Linguaggio | Kotlin | È quello nativo di Android: GPS a schermo spento, batteria e mappe offline sono più semplici |
+| Mappa | Mapsforge | Disegna mappe da internet e da file, senza chiavi né costi |
+| Percorsi | BRouter | Funziona senza rete e ha già le regole per l'escursionismo |
+| Interfaccia | Viste Android, senza altre librerie | Poche dipendenze da aggiornare e APK leggero |
+| Costruzione | GitHub Actions | L'APK si costruisce e si firma senza PC |
+
+Il codice è diviso in due parti: `core` contiene i calcoli e i loro test, `app` contiene schermate, mappa e GPS.
+
+## Fasi di sviluppo
+
+Ogni fase produce una versione da installare e provare.
+
+1. **Impianto:** progetto, flusso «Android», prima versione con la mappa dei sentieri e la posizione.
+2. **Percorso sui sentieri:** partenza, arrivo e punti intermedi; distanza, dislivello, tempo e profilo altimetrico.
+3. **Mappe offline:** scaricamento e uso delle zone.
+4. **Registrazione dell'uscita:** traccia a schermo spento, statistiche e archivio.
+5. **File GPX:** importazione, esportazione e avviso quando si esce dal percorso.
+6. **Rifiniture:** meteo e foto lungo il percorso.
+
+## Da decidere
+
+Per ora nulla.

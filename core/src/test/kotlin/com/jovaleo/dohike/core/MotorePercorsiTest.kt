@@ -1,0 +1,140 @@
+package com.jovaleo.dohike.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** Prova il motore su un ritaglio di dati veri, intorno alla Pania della Croce. */
+class MotorePercorsiTest {
+
+    @get:Rule
+    val cartella = TemporaryFolder()
+
+    private val zone = File(javaClass.getResource("/zone/E10_N40.rd5")!!.toURI()).parentFile
+    private val motore by lazy { MotorePercorsi(zone, File(cartella.root, "regole")) }
+
+    private val levigliani = Punto(44.0230, 10.2870)
+    private val foceDiValli = Punto(44.0335, 10.3085)
+    private val stazzema = Punto(43.9940, 10.3110)
+    private val fornovolasco = Punto(44.0260, 10.3690)
+
+    @Test
+    fun `segue i sentieri invece della linea retta`() {
+        val percorso = motore.calcola(listOf(levigliani, foceDiValli))
+        assertTrue(percorso.distanzaM > 1.3 * levigliani.distanzaDa(foceDiValli))
+        assertTrue(percorso.punti.first().punto.distanzaDa(levigliani) < 50)
+        assertTrue(percorso.punti.last().punto.distanzaDa(foceDiValli) < 50)
+        assertTrue(percorso.punti.zipWithNext().all { (a, b) -> a.punto.distanzaDa(b.punto) < 500 })
+    }
+
+    @Test
+    fun `distanze e dislivelli tornano con il profilo`() {
+        val percorso = motore.calcola(listOf(levigliani, foceDiValli))
+        val quote = percorso.punti.map { it.quotaM!! }
+        assertEquals(percorso.distanzaM, percorso.punti.last().distanzaM, 1.0)
+        assertEquals(quote.last() - quote.first(), percorso.salitaM - percorso.discesaM, 2.0)
+        assertTrue(percorso.salitaM > 500)
+        assertTrue(percorso.discesaM >= 0)
+    }
+
+    @Test
+    fun `al ritorno salita e discesa si scambiano`() {
+        val ritorno = motore.calcola(listOf(foceDiValli, levigliani))
+        assertTrue(ritorno.discesaM > 500)
+        assertTrue(ritorno.discesaM > ritorno.salitaM)
+    }
+
+    @Test
+    fun `il punto intermedio obbliga a passare di li`() {
+        val diretto = motore.calcola(listOf(levigliani, foceDiValli))
+        val conTappa = motore.calcola(listOf(levigliani, stazzema, foceDiValli))
+        assertTrue(diretto.punti.none { it.punto.distanzaDa(stazzema) < 100 })
+        assertTrue(conTappa.punti.any { it.punto.distanzaDa(stazzema) < 100 })
+        assertTrue(conTappa.distanzaM > diretto.distanzaM)
+    }
+
+    @Test
+    fun `un giro ad anello passa dalle tappe in ordine e torna alla partenza`() {
+        val giro = motore.calcola(listOf(levigliani, foceDiValli, stazzema, levigliani))
+        fun arrivoA(tappa: Punto) = giro.punti.indexOfFirst { it.punto.distanzaDa(tappa) < 100 }
+        assertTrue(arrivoA(foceDiValli) in 1 until arrivoA(stazzema))
+        assertTrue(giro.punti.first().punto.distanzaDa(levigliani) < 50)
+        assertTrue(giro.punti.last().punto.distanzaDa(levigliani) < 50)
+    }
+
+    @Test
+    fun `di partenza evita i tratti oltre T2 anche se allunga`() {
+        val tappe = listOf(fornovolasco, foceDiValli)
+        val normale = motore.calcola(tappe)
+        val alpinistico = motore.calcola(tappe, DifficoltaSac.T6)
+        assertEquals(normale, motore.calcola(tappe, DifficoltaSac.T2))
+        assertTrue(normale.distanzaM > alpinistico.distanzaM + 1000)
+        assertEquals(DifficoltaSac.T2, normale.difficolta)
+        assertTrue(alpinistico.difficolta!! > DifficoltaSac.T2)
+    }
+
+    @Test
+    fun `non passa mai dalle ferrate`() {
+        // Tra questi due punti la via più corta, 1,2 km, è la ferrata vicino a Fornovolasco.
+        val sotto = Punto(44.0341, 10.3620)
+        val sopra = Punto(44.0399, 10.3597)
+        val ferrata = Punto(44.03796, 10.36041)
+        for (difficolta in listOf(DifficoltaSac.T2, DifficoltaSac.T6)) {
+            val percorso = motore.calcola(listOf(sotto, sopra), difficolta)
+            assertTrue(percorso.punti.none { it.punto.distanzaDa(ferrata) < 10 })
+        }
+        // Con T6 si può girare intorno: più di 6 km invece di 1,2.
+        assertTrue(motore.calcola(listOf(sotto, sopra), DifficoltaSac.T6).distanzaM > 5000)
+    }
+
+    @Test
+    fun `misura i tratti senza difficolta indicata`() {
+        val percorso = motore.calcola(listOf(stazzema, foceDiValli))
+        assertTrue(percorso.senzaDifficoltaM > 0)
+        assertTrue(percorso.senzaDifficoltaM < percorso.distanzaM)
+    }
+
+    @Test
+    fun `dice se con questa difficolta non ci si arriva`() {
+        val pania = Punto(44.0343, 10.3216)
+        fallisce(MotivoFallimento.NESSUN_COLLEGAMENTO) {
+            motore.calcola(listOf(levigliani, pania), DifficoltaSac.T1)
+        }
+    }
+
+    @Test
+    fun `dice se mancano i dati della zona`() {
+        val vuota = MotorePercorsi(cartella.newFolder("vuota"), File(cartella.root, "regole"))
+        fallisce(MotivoFallimento.DATI_MANCANTI) { vuota.calcola(listOf(levigliani, foceDiValli)) }
+    }
+
+    @Test
+    fun `dice quanto resta fuori dai sentieri`() {
+        val vicine = listOf(levigliani, foceDiValli)
+        assertTrue(motore.calcola(vicine).distanzaDalleTappe(vicine) < 50)
+        // Un punto a est di Fornovolasco, a circa 300 m dal sentiero più vicino ammesso.
+        val lontane = listOf(foceDiValli, fornovolasco)
+        assertTrue(motore.calcola(lontane).distanzaDalleTappe(lontane) > 250)
+    }
+
+    @Test
+    fun `se annullato non calcola`() {
+        fallisce(MotivoFallimento.ALTRO) {
+            motore.calcola(listOf(levigliani, foceDiValli), annullato = { true })
+        }
+    }
+
+    private fun fallisce(motivo: MotivoFallimento, calcolo: () -> Unit) {
+        try {
+            calcolo()
+        } catch (e: PercorsoNonTrovato) {
+            assertEquals(e.message, motivo, e.motivo)
+            return
+        }
+        fail("Doveva fallire con $motivo")
+    }
+}

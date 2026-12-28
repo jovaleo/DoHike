@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="verde">#2E6B4A</color>
+    <color name="blu_posizione">#1565C0</color>
+    <color name="alone_posizione">#331565C0</color>
+    <color name="velo_barra">#99FFFFFF</color>
+    <color name="sfondo_fonti">#CCFFFFFF</color>
+    <color name="testo_fonti">#DE000000</color>
+    <color name="percorso">#7B1FA2</color>
+    <color name="bordo_percorso">#CCFFFFFF</color>
+    <color name="sotto_profilo">#337B1FA2</color>
+    <color name="partenza">#2E7D32</color>
+    <color name="arrivo">#C62828</color>
+    <color name="testo_pannello">#DE000000</color>
+    <color name="testo_secondario">#99000000</color>
+    <color name="avviso">#B23C00</color>
+    <color name="impianti">#00737D</color>
+</resources>

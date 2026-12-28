@@ -1,0 +1,443 @@
+package com.jovaleo.dohike
+
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.content.res.Configuration
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.Toast
+import com.jovaleo.dohike.core.GoogleMaps
+import com.jovaleo.dohike.core.Punto
+import org.mapsforge.core.graphics.Style
+import org.mapsforge.core.model.LatLong
+import org.mapsforge.core.model.MapPosition
+import org.mapsforge.map.android.graphics.AndroidGraphicFactory
+import org.mapsforge.map.android.layers.MyLocationOverlay
+import org.mapsforge.map.android.view.MapView
+import org.mapsforge.map.layer.download.TileDownloadLayer
+import org.mapsforge.map.layer.download.tilesource.OnlineTileSource
+import org.mapsforge.map.layer.overlay.Circle
+import org.mapsforge.map.layer.overlay.Marker
+import org.mapsforge.map.scalebar.DefaultMapScaleBar
+import org.mapsforge.map.scalebar.MapScaleBar
+import org.mapsforge.map.view.InputListener
+
+/** La schermata principale: la mappa con i sentieri e la posizione di chi cammina. */
+class MappaActivity : Activity(), LocationListener {
+
+    private lateinit var mappa: MapView
+    private lateinit var vista: Vista
+    private lateinit var strati: List<TileDownloadLayer>
+    private lateinit var pianifica: PianificaPercorso
+    private lateinit var cerca: CercaPosto
+    private lateinit var uscite: Uscite
+    private lateinit var file: FileGpx
+    private lateinit var mappe: Mappe
+    private lateinit var rotazione: Rotazione
+    private lateinit var segnoPosizione: MyLocationOverlay
+    private lateinit var pulsantePosizione: ImageButton
+    private lateinit var gps: LocationManager
+    private lateinit var memoria: SharedPreferences
+
+    private val indietro = GestoIndietro(this)
+    private var ultimaPosizione: LatLong? = null
+    private var oraUltimoGps: Long? = null
+
+    /** Se è vero la mappa resta centrata su chi cammina, finché non la si sposta a mano. */
+    private var segui = false
+        set(valore) {
+            field = valore
+            pulsantePosizione.isActivated = valore
+        }
+
+    /**
+     * Mapsforge richiede un'immagine non scaricata solo quando ridisegna la mappa.
+     * Ridisegnandola ogni tanto, i pezzi mancanti compaiono da soli appena torna la rete.
+     */
+    private val riprovaImmaginiMancanti = object : Runnable {
+        override fun run() {
+            mappa.layerManager.redrawLayers()
+            uscite.mostraStato()
+            mappa.postDelayed(this, DIECI_SECONDI)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.schermata_mappa)
+
+        gps = getSystemService(LocationManager::class.java)
+        memoria = getSharedPreferences("mappa", Context.MODE_PRIVATE)
+        mappa = findViewById(R.id.mappa)
+        vista = Vista(this, mappa)
+        pulsantePosizione = findViewById(R.id.pulsante_posizione)
+
+        pianifica = PianificaPercorso(this, mappa, findViewById(R.id.pannello), indietro, vista::scopri) { file }
+        file = FileGpx(this) { percorso ->
+            pianifica.mostraImportato(percorso)
+            inquadra(percorso.punti.map { it.punto })
+        }
+        uscite = Uscite(this, file, indietro, ::inquadra, ::tieniAlCentro, pianifica::segnaDoveSono)
+        preparaMappa()
+        pianifica.riprendi()
+        uscite.riprendi(savedInstanceState)
+        disponiPannello(resources.configuration)
+        usaTuttoLoSchermo(findViewById(R.id.comandi))
+        ascoltaSpazio()
+        pulsantePosizione.setOnClickListener { mostraDoveSono() }
+        cerca = CercaPosto(this, { vista.centro }, ::mostraPosto, pianifica::aggiungi)
+        findViewById<View>(R.id.barra_cerca).setOnClickListener { cerca.apri() }
+        findViewById<View>(R.id.pulsante_cerca).setOnClickListener { cerca.apri() }
+        findViewById<View>(R.id.pulsante_satellite).setOnClickListener { scegliGoogleMaps() }
+        spiegaPulsanti(findViewById(R.id.comandi))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        strati.forEach { it.onResume() }
+        mappa.postDelayed(riprovaImmaginiMancanti, DIECI_SECONDI)
+        if (haPermesso()) ascoltaGps()
+        uscite.riprendi()
+    }
+
+    override fun onPause() {
+        gps.removeUpdates(this)
+        mappa.removeCallbacks(riprovaImmaginiMancanti)
+        strati.forEach { it.onPause() }
+        ricordaDoveGuardavo()
+        super.onPause()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        disponiPannello(newConfig)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        uscite.salva(outState)
+    }
+
+    // Il controllo di Android cerca una libreria che l'app non usa: al suo posto c'è GestoIndietro.
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Dalle versioni nuove di Android risponde direttamente GestoIndietro")
+    override fun onBackPressed() {
+        if (!indietro.chiudiUltimo()) super.onBackPressed()
+    }
+
+    @Deprecated("L'alternativa sta in una libreria che l'app non usa")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        file.esito(requestCode, resultCode, data)
+        uscite.fotoScattata(requestCode, resultCode)
+    }
+
+    override fun onStop() {
+        uscite.nascosta()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        cerca.chiudi()
+        mappe.chiudi()
+        uscite.chiudi()
+        file.chiudi()
+        pianifica.chiudi()
+        mappa.destroyAll()
+        AndroidGraphicFactory.clearResourceMemoryCache()
+        super.onDestroy()
+    }
+
+    // Mappa
+
+    private fun preparaMappa() {
+        mappa.setBuiltInZoomControls(false)
+        mappa.mapScaleBar.isVisible = true
+        mappa.mapScaleBar.scaleBarPosition = MapScaleBar.ScaleBarPosition.TOP_LEFT
+        (mappa.mapScaleBar as DefaultMapScaleBar).scaleBarMode = DefaultMapScaleBar.ScaleBarMode.SINGLE
+        mappa.setZoomLevelMin(FontiMappa.ZOOM_MINIMO)
+        mappa.setZoomLevelMax(FontiMappa.ZOOM_MASSIMO)
+        mappa.model.mapViewPosition.mapPosition = doveGuardavo()
+
+        strati = listOf(
+            creaStrato("base", FontiMappa.base),
+            creaStrato("sentieri", FontiMappa.sentieriSegnati),
+        )
+        segnoPosizione = creaSegnoPosizione()
+        strati.forEach { mappa.addLayer(it) }
+        mappa.addLayer(StratoImpianti(this))
+        mappa.addLayer(uscite.strato)
+        pianifica.strati.forEach { mappa.addLayer(it) }
+        mappa.addLayer(uscite.foto)
+        mappa.addLayer(segnoPosizione)
+        mappe = Mappe(this, mappa, strati, memoria)
+        rotazione = Rotazione(mappa, findViewById(R.id.pulsante_bussola))
+
+        mappa.addInputListener(object : InputListener {
+            override fun onMoveEvent() {
+                segui = false
+            }
+
+            override fun onZoomEvent() = Unit
+        })
+    }
+
+    private fun creaStrato(nome: String, fonte: OnlineTileSource): TileDownloadLayer {
+        val immaginiSalvate = mappa.memoriaImmagini(this, nome, conserva = true)
+        return TileDownloadLayer(
+            immaginiSalvate,
+            mappa.model.mapViewPosition,
+            fonte,
+            AndroidGraphicFactory.INSTANCE,
+        ).also { it.cacheTimeToLive = UN_MESE }
+    }
+
+    private fun creaSegnoPosizione(): MyLocationOverlay {
+        val colore = getColor(R.color.alone_posizione)
+        val alone = AndroidGraphicFactory.INSTANCE.createPaint()
+        alone.setColor(colore)
+        alone.setStyle(Style.FILL)
+
+        val punto = AndroidGraphicFactory.convertToBitmap(getDrawable(R.drawable.segno_posizione))
+        return MyLocationOverlay(Marker(null, punto, 0, 0), Circle(null, 0f, alone, null))
+    }
+
+    /** Alla prima apertura la mappa parte dalle Apuane, poi da dove la si era lasciata. */
+    private fun doveGuardavo() = MapPosition(
+        LatLong(
+            memoria.getFloat("latitudine", 44.03f).toDouble(),
+            memoria.getFloat("longitudine", 10.32f).toDouble(),
+        ),
+        memoria.getInt("zoom", 11).toByte(),
+    )
+
+    private fun ricordaDoveGuardavo() {
+        val vista = mappa.model.mapViewPosition.mapPosition
+        memoria.edit()
+            .putFloat("latitudine", vista.latLong.latitude.toFloat())
+            .putFloat("longitudine", vista.latLong.longitude.toFloat())
+            .putInt("zoom", vista.zoomLevel.toInt())
+            .apply()
+    }
+
+    /** Il pannello del percorso sta in basso, o a destra se il telefono è in orizzontale. */
+    private fun disponiPannello(configurazione: Configuration) {
+        val diLato = configurazione.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val margine = resources.getDimensionPixelSize(R.dimen.margine)
+
+        findViewById<LinearLayout>(R.id.comandi).orientation =
+            if (diLato) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        findViewById<View>(R.id.sopra_mappa).layoutParams =
+            if (diLato) LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)
+            else LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+
+        val larghezza =
+            if (diLato) resources.getDimensionPixelSize(R.dimen.pannello_di_lato) else MATCH_PARENT
+        findViewById<View>(R.id.pannello).layoutParams =
+            LinearLayout.LayoutParams(larghezza, WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM
+                setMargins(margine, 0, margine, margine)
+            }
+        pianifica.disponi(affiancati = !diLato && configurazione.screenWidthDp / configurazione.fontScale >= 340)
+
+        // In orizzontale l'altezza è poca: i pulsanti a destra arrivano fino in cima, accanto alla barra.
+        val inAlto = findViewById<View>(R.id.in_alto)
+        inAlto.layoutParams = (inAlto.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            marginEnd = if (diLato) resources.getDimensionPixelSize(R.dimen.colonna_pulsanti) else 0
+        }
+    }
+
+    /**
+     * La scala sta sotto la barra in alto, che cambia altezza. I pulsanti si nascondono solo se il
+     * pannello aperto non lascia abbastanza posto.
+     */
+    private fun ascoltaSpazio() {
+        val comandi = findViewById<View>(R.id.comandi)
+        val inAlto = findViewById<View>(R.id.in_alto)
+        val pulsanti = findViewById<View>(R.id.pulsanti)
+        var prima = vista.libera
+        findViewById<View>(R.id.sopra_mappa).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            mappa.mapScaleBar.marginVertical = comandi.paddingTop + inAlto.bottom
+            val diLato = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val ciStanno = diLato || !pianifica.aperto || pulsanti.top >= inAlto.bottom
+            pulsanti.visibility = if (ciStanno) View.VISIBLE else View.INVISIBLE
+            if (vista.libera != prima) {
+                prima = vista.libera
+                if (segui) ultimaPosizione?.let(vista::centra)
+                mappa.invalidate()
+            }
+        }
+    }
+
+    /** Tenendo premuto un pulsante senza scritta compare che cosa fa. */
+    private fun spiegaPulsanti(tutti: View) {
+        if (tutti is ImageButton) tutti.tooltipText = tutti.contentDescription
+        if (tutti is ViewGroup) for (i in 0 until tutti.childCount) spiegaPulsanti(tutti.getChildAt(i))
+    }
+
+    /** La mappa occupa tutto lo schermo; pulsanti e scritte restano fuori dalle barre di sistema. */
+    private fun usaTuttoLoSchermo(comandi: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+
+        window.setDecorFitsSystemWindows(false)
+        val velo = findViewById<View>(R.id.velo)
+        comandi.setOnApplyWindowInsetsListener { _, margini ->
+            val barre = margini.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            comandi.setPadding(barre.left, barre.top, barre.right, barre.bottom)
+            velo.layoutParams = velo.layoutParams.apply { height = barre.top }
+            margini
+        }
+    }
+
+    private fun mostraPosto(punto: Punto) {
+        segui = false
+        vista.avvicina(LatLong(punto.latitudine, punto.longitudine))
+    }
+
+    private fun inquadra(punti: List<Punto>) {
+        segui = false
+        rotazione.nordInAlto()
+        vista.inquadra(punti)
+    }
+
+    /** Senza un percorso si va subito al satellite; altrimenti si sceglie che cosa portare in Google Maps. */
+    private fun scegliGoogleMaps() {
+        val punti = pianifica.punti()
+        val satellite = GoogleMaps.satellite(vista.centro, mappa.model.mapViewPosition.zoomLevel.toInt())
+        if (punti.isEmpty()) {
+            apriGoogleMaps(satellite)
+            return
+        }
+        val scelte = buildList {
+            add(R.string.satellite_qui to satellite)
+            if (punti.size > 1) add(R.string.punti_a_piedi to GoogleMaps.aPiedi(punti))
+            add(R.string.portami_alla_partenza to GoogleMaps.portamiA(punti.first()))
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.google_maps)
+            .setItems(scelte.map { getString(it.first) }.toTypedArray()) { _, quale -> apriGoogleMaps(scelte[quale].second) }
+            .setNegativeButton(R.string.chiudi, null)
+            .show()
+    }
+
+    /** Apre Google Maps, o il browser se l'app non c'è. */
+    private fun apriGoogleMaps(collegamento: String) {
+        val indirizzo = Uri.parse(collegamento)
+        for (app in listOf(APP_GOOGLE_MAPS, null)) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, indirizzo).setPackage(app))
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Si prova con il prossimo.
+            }
+        }
+        avvisa(R.string.google_maps_non_si_apre)
+    }
+
+    // Posizione
+
+    private fun mostraDoveSono() {
+        if (!haPermesso()) {
+            requestPermissions(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION), 0)
+            return
+        }
+        if (!ascoltaGps()) {
+            avvisa(R.string.posizione_spenta)
+            return
+        }
+        tieniAlCentro()
+        if (ultimaPosizione == null) avvisa(R.string.cerco_posizione)
+    }
+
+    /** Porta la mappa su chi cammina, appena si sa dov'è, e lo segue. */
+    private fun tieniAlCentro() {
+        segui = true
+        ultimaPosizione?.let(vista::avvicina)
+    }
+
+    private fun haPermesso() = checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Uscite.RICHIESTA) {
+            uscite.permessiDecisi()
+            return
+        }
+        if (haPermesso()) mostraDoveSono() else avvisa(R.string.posizione_negata)
+    }
+
+    /** Chiede la posizione ai sensori accesi. Risponde falso se la posizione del telefono è spenta. */
+    @SuppressLint("MissingPermission")
+    private fun ascoltaGps(): Boolean {
+        val sensori = gps.getProviders(true).filter {
+            it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER
+        }
+        gps.removeUpdates(this)
+        sensori.forEach { gps.requestLocationUpdates(it, 2_000L, 5f, this) }
+        return sensori.isNotEmpty()
+    }
+
+    override fun onLocationChanged(location: Location) {
+        if (location.provider == LocationManager.GPS_PROVIDER) {
+            oraUltimoGps = location.elapsedRealtimeNanos
+        } else if (gpsRecente(location)) {
+            // La posizione presa dalla rete è meno precisa: con il GPS attivo si ignora.
+            return
+        }
+
+        val punto = LatLong(location.latitude, location.longitude)
+        val primaVolta = ultimaPosizione == null
+        ultimaPosizione = punto
+        segnoPosizione.setPosition(punto.latitude, punto.longitude, location.accuracy)
+        if (segui) {
+            if (primaVolta) vista.avvicina(punto) else vista.centra(punto)
+        }
+    }
+
+    private fun gpsRecente(location: Location): Boolean {
+        val ora = oraUltimoGps ?: return false
+        return location.elapsedRealtimeNanos - ora < VENTI_SECONDI
+    }
+
+    // Vuoti, ma prima di Android 11 devono esserci lo stesso.
+    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderDisabled(provider: String) = Unit
+
+    @Deprecated("Lo chiamano solo le versioni di Android più vecchie")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
+    private fun avvisa(testo: Int) = Toast.makeText(this, testo, Toast.LENGTH_LONG).show()
+
+    private companion object {
+        const val APP_GOOGLE_MAPS = "com.google.android.apps.maps"
+        const val UN_MESE = 30L * 24 * 60 * 60 * 1000
+        const val DIECI_SECONDI = 10_000L
+        const val VENTI_SECONDI = 20_000_000_000L // in nanosecondi, come le ore del GPS
+    }
+}

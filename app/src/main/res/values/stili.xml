@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.DoHike" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/verde</item>
+        <item name="android:colorAccent">@color/verde</item>
+        <item name="android:statusBarColor">@color/verde</item>
+    </style>
+
+    <!-- I pulsanti sopra la mappa: abbastanza grandi per il dito, non di più. -->
+    <style name="PulsanteTondo">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/pulsante_tondo</item>
+        <item name="android:elevation">4dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/pulsante_posizione</item>
+    </style>
+</resources>

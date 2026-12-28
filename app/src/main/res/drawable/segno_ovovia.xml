@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una cabina tonda appesa alla fune. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="22"
+    android:viewportHeight="22">
+    <path
+        android:fillColor="@color/impianti"
+        android:pathData="M11,1 a10,10 0,1 0,0 20 a10,10 0,1 0,0 -20"
+        android:strokeWidth="1.5"
+        android:strokeColor="@android:color/white" />
+    <path
+        android:pathData="M5.5,6.5 L16.5,5 M11,5.8 V9"
+        android:strokeWidth="1.5"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M11,8.5 a4,4 0,1 0,0 8 a4,4 0,1 0,0 -8" />
+</vector>

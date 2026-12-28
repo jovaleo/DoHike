@@ -1,0 +1,100 @@
+# Costruisce l'app Android.
+# Sulle pull request: test della logica e costruzione di prova.
+# Su main: test, APK firmato e release con il file da installare.
+# La chiave di firma non sta nel repository: arriva dai segreti di GitHub.
+name: Android
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'brouter/**'
+      - 'core/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'brouter/**'
+      - 'core/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v5
+
+      - name: Installa Java 21, la versione che ha anche Claude Code
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'microsoft'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Test della logica
+        run: ./gradlew -p core test
+
+      - name: Costruzione di prova
+        if: github.event_name == 'pull_request'
+        run: ./gradlew :app:assembleDebug :app:lintDebug
+
+      - name: Prende la chiave di firma dai segreti
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          for nome in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+            if [ -z "${!nome}" ]; then
+              echo "::error::Manca il segreto $nome (Settings > Secrets and variables > Actions)."
+              exit 1
+            fi
+          done
+          chiave="$RUNNER_TEMP/dohike.keystore"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$chiave" ||
+             ! elenco=$(keytool -list -keystore "$chiave" -storepass:env ANDROID_KEYSTORE_PASSWORD); then
+            echo "::error::La chiave di firma non si apre: ricopia i segreti ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          # Il nome della chiave si legge dal file, dalla riga "nome, data, PrivateKeyEntry".
+          voce=$(printf '%s\n' "$elenco" | awk -F', ' '/PrivateKeyEntry/ { print $1; exit }')
+          if [ -z "$voce" ]; then
+            echo "::error::In ANDROID_KEYSTORE_BASE64 non c'è una chiave per firmare."
+            exit 1
+          fi
+          echo "ANDROID_KEYSTORE_FILE=$chiave" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_ALIAS=$voce" >> "$GITHUB_ENV"
+
+      - name: Costruisci e firma l'APK
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease
+          rm -f "$ANDROID_KEYSTORE_FILE"
+          mkdir -p pubblica
+          cp app/build/outputs/apk/release/app-release.apk "pubblica/DoHike-1.0.${{ github.run_number }}.apk"
+
+      - name: Pubblica la release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: DoHike 1.0.${{ github.run_number }}
+          files: pubblica/*.apk

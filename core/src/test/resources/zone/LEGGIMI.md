@@ -1,0 +1,1 @@
+`E10_N40.rd5` è un ritaglio dei dati di BRouter del 27 dicembre 2026: solo la zona della Pania della Croce, per provare i percorsi senza scaricare gli 80 MB della zona intera. Dati © OpenStreetMap e contributori (ODbL).
