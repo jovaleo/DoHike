@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo spillo sul posto cercato: la punta, in basso al centro, sta nel punto esatto. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="38dp"
+    android:viewportWidth="28"
+    android:viewportHeight="38">
+    <path
+        android:fillColor="#FF37474F"
+        android:pathData="M14,37 C10,28 2,22 2,13.5 A12,12 0,1 1,26 13.5 C26,22 18,28 14,37 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,9 a4.5,4.5 0,1 1,0 9 a4.5,4.5 0,1 1,0 -9" />
+</vector>

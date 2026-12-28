@@ -4,6 +4,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -18,7 +19,14 @@ data class OraMeteo(
     val codice: Int,
 )
 
-data class Previsioni(val ore: List<OraMeteo>, val tramonti: List<LocalDateTime>) {
+/** @param fuso quello del posto, che da lontano può essere diverso da quello del telefono */
+data class Previsioni(
+    val ore: List<OraMeteo>,
+    val tramonti: List<LocalDateTime>,
+    val fuso: ZoneId = ZoneId.systemDefault(),
+) {
+    /** Che ore sono lì. */
+    fun adesso(): LocalDateTime = LocalDateTime.now(fuso)
 
     /** Le ore che toccano un'uscita che comincia adesso e finisce a [fine]. */
     fun tra(adesso: LocalDateTime, fine: LocalDateTime): List<OraMeteo> =
@@ -28,29 +36,42 @@ data class Previsioni(val ore: List<OraMeteo>, val tramonti: List<LocalDateTime>
 }
 
 /** Le previsioni di Open-Meteo, gratuite e senza chiave per l'uso personale. */
-class Meteo(private val indirizzo: String = "https://api.open-meteo.com/v1/forecast") {
+class Meteo(
+    private val indirizzo: String = "https://api.open-meteo.com/v1/forecast",
+    private val orologio: () -> Long = System::nanoTime,
+) {
 
     private class Salvate(val quando: Long, val previsioni: Previsioni)
 
     private val salvate = HashMap<String, Salvate>()
 
-    /** Le previsioni di oggi e domani. Per lo stesso posto si richiedono al massimo una volta l'ora. */
+    /**
+     * Le previsioni di oggi e domani. Per lo stesso posto si richiedono al massimo una volta l'ora, e se
+     * in cammino manca la rete valgono quelle di prima.
+     */
     @Synchronized
     fun previsioni(punto: Punto, quotaM: Double?): Previsioni {
         val richiesta = richiesta(punto, quotaM)
-        val adesso = System.nanoTime()
-        salvate[richiesta]?.let { if (adesso - it.quando < UN_ORA) return it.previsioni }
+        val adesso = orologio()
+        val prima = salvate[richiesta]
+        if (prima != null && adesso - prima.quando < UN_ORA) return prima.previsioni
+        return try {
+            scarica(richiesta).also { salvate[richiesta] = Salvate(adesso, it) }
+        } catch (e: IOException) {
+            prima?.previsioni ?: throw e
+        }
+    }
 
+    private fun scarica(richiesta: String): Previsioni {
         val collegamento = URL(richiesta).openConnection() as HttpURLConnection
-        collegamento.connectTimeout = 10_000
-        collegamento.readTimeout = 10_000
+        // In montagna la rete è lenta, e intanto non si aspetta: la riga compare quando arriva.
+        collegamento.connectTimeout = 15_000
+        collegamento.readTimeout = 30_000
         collegamento.setRequestProperty("User-Agent", "DoHike (app personale per Android)")
         try {
             val risposta = collegamento.responseCode
             if (risposta != HttpURLConnection.HTTP_OK) throw IOException("Il server risponde $risposta")
-            val previsioni = leggi(collegamento.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8))
-            salvate[richiesta] = Salvate(adesso, previsioni)
-            return previsioni
+            return leggi(collegamento.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8))
         } finally {
             collegamento.disconnect()
         }
@@ -67,12 +88,18 @@ class Meteo(private val indirizzo: String = "https://api.open-meteo.com/v1/forec
     companion object {
         private const val UN_ORA = 3_600_000_000_000L
 
+        private val ORE_DI_CAMMINO = 5..21
+
+        /** In chilometri all'ora: da qui in su in cresta si perde l'equilibrio. */
+        private const val RAFFICHE_FORTI = 60.0
+
         /** La risposta è fatta di tabelle separate da righe vuote: il posto, le ore e i giorni. */
         internal fun leggi(testo: String): Previsioni {
             val tabelle = testo.replace("\r", "").split(Regex("\n\\s*\n")).map { it.trim().lines() }
             val ore = tabelle.firstOrNull { it[0].startsWith("time,") && "temperature_2m" in it[0] }
                 ?: throw IOException("Previsioni non leggibili")
             val giorni = tabelle.firstOrNull { it[0].startsWith("time,") && "sunset" in it[0] }
+            val posto = tabelle.firstOrNull { it[0].startsWith("latitude,") }.orEmpty().map { it.split(',') }
 
             val nomi = ore[0].split(',')
             fun colonna(nome: String) = nomi.indexOfFirst { it.startsWith(nome) }
@@ -94,6 +121,7 @@ class Meteo(private val indirizzo: String = "https://api.open-meteo.com/v1/forec
                     )
                 },
                 tramonti = giorni.orEmpty().drop(1).mapNotNull { riga -> riga.split(',').getOrNull(1)?.let(::ora) },
+                fuso = runCatching { ZoneId.of(posto[1][posto[0].indexOf("timezone")]) }.getOrDefault(ZoneId.systemDefault()),
             )
         }
 
@@ -125,6 +153,22 @@ class Meteo(private val indirizzo: String = "https://api.open-meteo.com/v1/forec
                 ore.mapNotNull { it.raffiche }.maxOrNull()?.let { "raffiche ${it.roundToInt()} km/h" },
             ).joinToString(", ")
         }
+
+        /** Il motivo per ripensarci, per esempio "temporali" o "neve, raffiche 77 km/h", o nulla se non ce n'è. */
+        fun pericolo(ore: List<OraMeteo>): String? = listOfNotNull(
+            ore.map { it.codice }.filter { it in 71..77 || it == 85 || it == 86 || it >= 95 }.maxOrNull()?.let(::cielo),
+            ore.mapNotNull { it.raffiche }.maxOrNull()?.takeIf { it >= RAFFICHE_FORTI }?.let { "raffiche ${it.roundToInt()} km/h" },
+        ).joinToString(", ").ifEmpty { null }
+
+        /** Le ore che restano di oggi e quelle di domani, una per riga. Di notte non si cammina: si salta. */
+        fun oreDaMostrare(previsioni: Previsioni, adesso: LocalDateTime): String =
+            previsioni.ore.filter { it.ora.plusHours(1) > adesso && it.ora.hour in ORE_DI_CAMMINO }
+                .groupBy { it.ora.toLocalDate() }
+                .map { (giorno, ore) ->
+                    val titolo = if (giorno == adesso.toLocalDate()) "Oggi" else "Domani"
+                    (listOf(titolo) + ore.map { "${it.ora.hour}:00  ${riga(it)}" }).joinToString("\n")
+                }
+                .joinToString("\n\n")
 
         /** Una sola ora in una riga corta, per esempio "coperto, 9°, 60%, 45 km/h". */
         fun riga(ora: OraMeteo): String = listOfNotNull(

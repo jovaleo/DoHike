@@ -87,6 +87,8 @@ class Registrazione : Service(), LocationListener {
             gps.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000L, 0f, this)
             ultimoSegnale = SystemClock.elapsedRealtime()
             aggiorna(iniziale)
+            // Ripresa a metà, sa già quanto manca.
+            getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(iniziale))
             getSystemService(NotificationManager::class.java).cancel(NOTIFICA_FERMA)
         } catch (e: SecurityException) {
             return rinuncia(e)
@@ -116,9 +118,9 @@ class Registrazione : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         val finora = traccia ?: return
-        ultimoSegnale = SystemClock.elapsedRealtime()
         controllaPercorso(location)
         if (location.accuracy <= PRECISIONE_UTILE_M) {
+            ultimoSegnale = SystemClock.elapsedRealtime()
             situazione = avanzamento?.aggiorna(Punto(location.latitude, location.longitude))
         }
         alSegnale()
@@ -226,7 +228,7 @@ class Registrazione : Service(), LocationListener {
         var situazione: Situazione? = null
             private set
 
-        /** Quando è arrivata l'ultima posizione del GPS, da quando il telefono è acceso, in millisecondi. */
+        /** Quando è arrivata l'ultima posizione utile del GPS, da quando il telefono è acceso, in millisecondi. */
         var ultimoSegnale = 0L
             private set
 
@@ -269,11 +271,17 @@ class Registrazione : Service(), LocationListener {
 
         /** Aggiunge la foto appena scattata, dove si era con l'ultima posizione buona. */
         fun aggiungiFoto(context: Context, indirizzo: String) {
-            val finora = traccia ?: return
+            val archivio = archivio(context)
+            // Se intanto Android ha chiuso l'app, tra un attimo la registrazione riprende da quello che c'è qui.
+            val finora = traccia ?: archivio.tracciaInCorso()
             val dove = finora.punti.lastOrNull()?.punto ?: return
             val foto = Foto(dove, indirizzo, System.currentTimeMillis())
-            archivio(context).aggiungi(foto)
-            aggiorna(finora.copy(foto = finora.foto + foto))
+            try {
+                archivio.aggiungi(foto)
+            } catch (e: IOException) {
+                Log.w("DoHike", "Foto non salvata", e)
+            }
+            if (traccia != null) aggiorna(finora.copy(foto = finora.foto + foto))
         }
 
         fun percorsoAperto(context: Context) = PercorsoAperto(File(context.filesDir, "percorso"))

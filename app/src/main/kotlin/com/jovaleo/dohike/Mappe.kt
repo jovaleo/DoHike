@@ -55,7 +55,7 @@ class Mappe(
         lavori.shutdown()
     }
 
-    /** Mette sotto a tutto la mappa scelta. */
+    /** Mostra la mappa scelta: quella salvata prende il posto di quella online, sotto a tutto il resto. */
     private fun mostra() {
         salvata?.let {
             mappa.layerManager.layers.remove(it)
@@ -64,7 +64,8 @@ class Mappe(
         salvata = null
         if (senzaRete) {
             try {
-                salvata = creaSalvata()?.also { mappa.layerManager.layers.add(0, it) }
+                val strati = mappa.layerManager.layers
+                salvata = creaSalvata()?.also { strati.add(strati.indexOf(online.first()), it) }
             } catch (e: Exception) {
                 // Un file rovinato non deve impedire di aprire l'app: si torna alla mappa online.
                 Log.w("DoHike", "Mappa salvata non leggibile", e)
@@ -212,12 +213,21 @@ class Mappe(
                 }.onFailure {
                     if (!annullato.get()) {
                         Log.w("DoHike", "Mappa non scaricata", it)
-                        avvisa(R.string.mappa_non_scaricata)
+                        chiediRiprova(zona)
                     }
                 }
             }
         }
     }
+
+    /** Una finestra che resta: mentre la mappa si scarica, il telefono di solito è appoggiato da qualche parte. */
+    private fun chiediRiprova(zona: MappaOffline) = apri(
+        AlertDialog.Builder(activity)
+            .setTitle(nome(zona))
+            .setMessage(R.string.mappa_non_scaricata)
+            .setPositiveButton(R.string.riprova) { _, _ -> scarica(zona) }
+            .setNegativeButton(R.string.chiudi, null),
+    )
 
     private fun avanzamento(byte: Long, zona: MappaOffline) =
         activity.getString(R.string.scarico_mappa, Testi.peso(byte), Testi.peso(zona.daScaricare))

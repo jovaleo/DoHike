@@ -17,6 +17,7 @@ import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -110,6 +111,8 @@ class MappaActivity : Activity(), LocationListener {
         findViewById<View>(R.id.pulsante_cerca).setOnClickListener { cerca.apri() }
         findViewById<View>(R.id.pulsante_satellite).setOnClickListener { scegliGoogleMaps() }
         spiegaPulsanti(findViewById(R.id.comandi))
+        // Se l'app si era chiusa durante un'uscita si torna a seguire chi cammina.
+        segui = savedInstanceState?.getBoolean(SEGUI) ?: uscite.inCorso
     }
 
     override fun onResume() {
@@ -118,6 +121,7 @@ class MappaActivity : Activity(), LocationListener {
         mappa.postDelayed(riprovaImmaginiMancanti, DIECI_SECONDI)
         if (haPermesso()) ascoltaGps()
         uscite.riprendi()
+        pianifica.aggiornaMeteo()
     }
 
     override fun onPause() {
@@ -135,6 +139,7 @@ class MappaActivity : Activity(), LocationListener {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(SEGUI, segui)
         uscite.salva(outState)
     }
 
@@ -184,10 +189,13 @@ class MappaActivity : Activity(), LocationListener {
             creaStrato("sentieri", FontiMappa.sentieriSegnati),
         )
         segnoPosizione = creaSegnoPosizione()
+        mappa.addLayer(Fondo())
         strati.forEach { mappa.addLayer(it) }
         mappa.addLayer(StratoImpianti(this))
+        // La strada fatta copre il percorso: così si vede a che punto si è.
+        pianifica.linee.forEach { mappa.addLayer(it) }
         mappa.addLayer(uscite.strato)
-        pianifica.strati.forEach { mappa.addLayer(it) }
+        mappa.addLayer(pianifica.segni)
         mappa.addLayer(uscite.foto)
         mappa.addLayer(segnoPosizione)
         mappe = Mappe(this, mappa, strati, memoria)
@@ -203,7 +211,11 @@ class MappaActivity : Activity(), LocationListener {
     }
 
     private fun creaStrato(nome: String, fonte: OnlineTileSource): TileDownloadLayer {
-        val immaginiSalvate = mappa.memoriaImmagini(this, nome, conserva = true)
+        // Sono grandi come vuole lo schermo: se si cambia la dimensione di tutto, quelle di prima non combaciano.
+        val lato = mappa.model.displayModel.tileSize
+        if (LATO !in memoria) memoria.edit().putInt(LATO, lato).apply()
+        val cartella = if (memoria.getInt(LATO, lato) == lato) nome else "$nome-$lato"
+        val immaginiSalvate = mappa.memoriaImmagini(this, cartella, conserva = true)
         return TileDownloadLayer(
             immaginiSalvate,
             mappa.model.mapViewPosition,
@@ -278,6 +290,7 @@ class MappaActivity : Activity(), LocationListener {
         var prima = vista.libera
         findViewById<View>(R.id.sopra_mappa).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             mappa.mapScaleBar.marginVertical = comandi.paddingTop + inAlto.bottom
+            mappa.mapScaleBar.marginHorizontal = comandi.paddingLeft + inAlto.paddingLeft
             val diLato = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val ciStanno = diLato || !pianifica.aperto || pulsanti.top >= inAlto.bottom
             pulsanti.visibility = if (ciStanno) View.VISIBLE else View.INVISIBLE
@@ -313,6 +326,7 @@ class MappaActivity : Activity(), LocationListener {
 
     private fun mostraPosto(punto: Punto) {
         segui = false
+        pianifica.segnaPosto(punto)
         vista.avvicina(LatLong(punto.latitudine, punto.longitudine))
     }
 
@@ -363,12 +377,13 @@ class MappaActivity : Activity(), LocationListener {
             requestPermissions(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION), 0)
             return
         }
-        if (!ascoltaGps()) {
-            avvisa(R.string.posizione_spenta)
-            return
-        }
+        // Se la posizione è spenta, la mappa ci va da sola quando la si accende.
         tieniAlCentro()
-        if (ultimaPosizione == null) avvisa(R.string.cerco_posizione)
+        if (!ascoltaGps()) {
+            mandaAlleImpostazioni(R.string.posizione_spenta, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        } else if (ultimaPosizione == null) {
+            avvisa(R.string.cerco_posizione)
+        }
     }
 
     /** Porta la mappa su chi cammina, appena si sa dov'è, e lo segue. */
@@ -385,22 +400,45 @@ class MappaActivity : Activity(), LocationListener {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Vuoto se la domanda si è chiusa senza una risposta.
+        if (grantResults.isEmpty()) return
         if (requestCode == Uscite.RICHIESTA) {
-            uscite.permessiDecisi()
-            return
+            if (!uscite.permessiDecisi()) spiegaPermesso(R.string.serve_posizione_precisa)
+        } else {
+            if (haPermesso()) mostraDoveSono() else spiegaPermesso(R.string.posizione_negata)
         }
-        if (haPermesso()) mostraDoveSono() else avvisa(R.string.posizione_negata)
     }
 
-    /** Chiede la posizione ai sensori accesi. Risponde falso se la posizione del telefono è spenta. */
+    /** Dopo due rifiuti Android non lo chiede più, e il permesso si può dare solo dalle impostazioni. */
+    private fun spiegaPermesso(perche: Int) {
+        if (shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION)) {
+            avvisa(perche)
+        } else {
+            val scheda = Uri.fromParts("package", packageName, null)
+            mandaAlleImpostazioni(perche, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, scheda))
+        }
+    }
+
+    private fun mandaAlleImpostazioni(perche: Int, dove: Intent) {
+        AlertDialog.Builder(this)
+            .setMessage(perche)
+            .setPositiveButton(R.string.impostazioni) { _, _ -> startActivity(dove) }
+            .setNegativeButton(R.string.chiudi, null)
+            .show()
+    }
+
+    /**
+     * Chiede la posizione ai sensori: quelli spenti cominciano a darla appena li si accende.
+     * Risponde falso se la posizione del telefono è spenta.
+     */
     @SuppressLint("MissingPermission")
     private fun ascoltaGps(): Boolean {
-        val sensori = gps.getProviders(true).filter {
+        val sensori = gps.getProviders(false).filter {
             it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER
         }
         gps.removeUpdates(this)
         sensori.forEach { gps.requestLocationUpdates(it, 2_000L, 5f, this) }
-        return sensori.isNotEmpty()
+        return sensori.any(gps::isProviderEnabled)
     }
 
     override fun onLocationChanged(location: Location) {
@@ -432,10 +470,13 @@ class MappaActivity : Activity(), LocationListener {
     @Deprecated("Lo chiamano solo le versioni di Android più vecchie")
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
+    /** Da Android 12 questi messaggi hanno solo due righe: i testi devono stare entro 45 lettere. */
     private fun avvisa(testo: Int) = Toast.makeText(this, testo, Toast.LENGTH_LONG).show()
 
     private companion object {
         const val APP_GOOGLE_MAPS = "com.google.android.apps.maps"
+        const val SEGUI = "segui"
+        const val LATO = "lato-immagini"
         const val UN_MESE = 30L * 24 * 60 * 60 * 1000
         const val DIECI_SECONDI = 10_000L
         const val VENTI_SECONDI = 20_000_000_000L // in nanosecondi, come le ore del GPS

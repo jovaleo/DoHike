@@ -18,8 +18,8 @@ import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.layer.Layer
 
 /**
- * Disegna partenza, punti intermedi e arrivo, numerati nell'ordine in cui si percorrono,
- * e avvisa quando si tocca la mappa.
+ * Disegna partenza, punti intermedi e arrivo, numerati nell'ordine in cui si percorrono, e il posto
+ * cercato. Avvisa quando si tocca la mappa.
  *
  * Il numero sta di lato, così si vede che cosa c'è nel punto.
  */
@@ -34,6 +34,7 @@ class StratoTappe(
     private val intermedio = segno(context, R.drawable.segno_intermedio)
 
     private val pallino = segno(context, R.drawable.segno_punto)
+    private val spillo = segno(context, R.drawable.segno_cercato)
 
     private val densita = context.resources.displayMetrics.density
     private val numeri: Paint = AndroidGraphicFactory.INSTANCE.createPaint().apply {
@@ -46,6 +47,14 @@ class StratoTappe(
     // La mappa si disegna fuori dalla schermata principale.
     @Volatile
     private var tappe: List<Punto> = emptyList()
+
+    /** Il posto trovato con la ricerca, indicato da uno spillo. */
+    @Volatile
+    var cercato: Punto? = null
+        set(valore) {
+            field = valore
+            requestRedraw()
+        }
 
     fun mostra(nuove: List<Punto>) {
         tappe = nuove
@@ -60,12 +69,11 @@ class StratoTappe(
         rotation: Rotation,
     ) {
         val mappa = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize)
-        val daDisegnare = tappe.map { punto ->
-            Point(
-                MercatorProjection.longitudeToPixelX(punto.longitudine, mappa) - topLeftPoint.x,
-                MercatorProjection.latitudeToPixelY(punto.latitudine, mappa) - topLeftPoint.y,
-            )
-        }
+        fun dove(punto: Punto) = Point(
+            MercatorProjection.longitudeToPixelX(punto.longitudine, mappa) - topLeftPoint.x,
+            MercatorProjection.latitudeToPixelY(punto.latitudine, mappa) - topLeftPoint.y,
+        )
+        val daDisegnare = tappe.map(::dove)
         for (p in daDisegnare) {
             canvas.drawBitmap(pallino, (p.x - pallino.width / 2).toInt(), (p.y - pallino.height / 2).toInt())
         }
@@ -83,6 +91,11 @@ class StratoTappe(
                     (p.y + centro + numeri.getTextHeight(numero) / 2).toInt(),
                     numeri,
                 )
+            }
+        }
+        cercato?.let(::dove)?.let { p ->
+            canvas.dritto(rotation, p) {
+                canvas.drawBitmap(spillo, (p.x - spillo.width / 2).toInt(), (p.y - spillo.height).toInt())
             }
         }
     }

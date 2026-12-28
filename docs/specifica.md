@@ -17,7 +17,7 @@ I sentieri vengono da OpenStreetMap, dove li inseriscono i volontari e il CAI.
 
 - **Oggi, con la rete:** la mappa topografica di OpenTopoMap, con curve di livello, e sopra i percorsi segnati di Waymarked Trails. Le immagini già viste restano sul telefono per un mese.
 - **Google Maps, con la rete:** un pulsante apre la vista satellite nel punto che si sta guardando, per vedere cosa c'è intorno. Se c'è un percorso si può anche mandare a Google Maps i suoi punti, al massimo 9 oltre a partenza e arrivo, con un tracciato a piedi che ricalcola Google, oppure farsi portare in auto alla partenza. Dentro DoHike le immagini di Google non si usano.
-- **Ricerca dei posti, con la rete:** si scrive il nome di una cima, una foce o un paese e lo si sceglie dall'elenco, prima quelli vicini. La mappa si sposta lì e il posto si può aggiungere al percorso. Usa Nominatim, il servizio di OpenStreetMap: una ricerca alla volta, solo quando la si chiede.
+- **Ricerca dei posti, con la rete:** si scrive il nome di una cima, una foce o un paese e lo si sceglie dall'elenco, prima quelli vicini. La mappa si sposta lì, uno spillo segna il punto e il posto si può aggiungere al percorso. Usa Nominatim, il servizio di OpenStreetMap: una ricerca alla volta, solo quando la si chiede.
 - **Senza rete:** un file per zona da scaricare una volta, disegnato dal telefono con Mapsforge. Sono le mappe di OpenAndroMaps, con curve di livello ogni 10 metri, disegnate con il tema Elevate per l'escursionismo (licenza CC BY-NC-ND 4.0). Le zone sono due: Italia Nord, fino a 43° di latitudine, che comprende quasi tutta la Toscana, e Italia Sud. Un pulsante passa dalla mappa online a quella salvata.
 - **Rotazione:** la mappa si gira con due dita. Quando il nord non è in alto compare a destra una bussola: toccandola la mappa si raddrizza. I segni e i numeri restano dritti.
 - **Impianti:** funivie, ovovie e seggiovie sono in evidenza su entrambe le mappe, anche senza rete, con un segno per tipo e da vicino il nome. I tracciati sono dentro l'app, ricavati da OpenStreetMap (`strumenti/impianti`): non dicono se un impianto è aperto.
@@ -32,6 +32,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 - **Tasto indietro:** chiude prima i dettagli del percorso o l'uscita che si riguarda, e solo dopo esce dall'app.
 - **Spazio:** la posizione, i posti cercati e i percorsi si centrano nella parte di mappa che barra e pannello lasciano libera. Se il pannello copre il punto appena toccato, la mappa si sposta.
 - **Primo avvio:** un messaggio spiega come si sceglie un percorso.
+- **Permessi:** si chiedono quando servono. Se la posizione è spenta, o il permesso è stato negato due volte, l'app lo dice e porta alle impostazioni.
 
 ## Calcolo del percorso
 
@@ -39,13 +40,14 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 - **Regole:** il profilo `hiking-mountain`, che preferisce i percorsi segnati e scarta i sentieri oltre una difficoltà massima (scala SAC, da T1 a T6): di partenza T2, che lascia fuori i sentieri per escursionisti esperti (EE) e i tratti con corde o catene. Le ferrate sono sempre vietate, qualunque sia il limite.
 - **Difficoltà non indicata:** i sentieri di cui OpenStreetMap non dice la difficoltà restano ammessi, ma l'app avvisa con quanti chilometri sono. Strade, strade forestali, piste ciclabili, marciapiedi e vialetti non contano, a meno che il fondo o altre indicazioni dicano che sono sentieri. Accanto ai numeri del percorso compare il grado più alto tra quelli indicati.
 - **Correzioni:** un punto intermedio obbliga il percorso a passare di lì. Un punto si mette toccando la mappa o tenendo premuto. I punti si percorrono nell'ordine in cui si toccano: il primo è la partenza, l'ultimo l'arrivo, quelli in mezzo sono i punti intermedi. Sulla mappa sono numerati, con il numero di lato per non coprire il punto. Una freccia indietro sulla mappa toglie l'ultimo.
-- **Pannello:** chiuso mostra distanza, tempo, salita, discesa e, in breve, l'avviso sulla difficoltà. Si apre toccandolo o trascinandolo in su, e mostra profilo, avviso intero, meteo e pulsanti per esportare o cancellare.
+- **Pannello:** chiuso mostra distanza, tempo, salita, discesa e, in breve, gli avvisi su difficoltà e maltempo. Si apre toccandolo o trascinandolo in su, e mostra profilo, avviso intero, meteo e pulsanti per esportare o cancellare.
 - **Tempi:** `StimaTempi`, con la norma DIN 33466: 4 km/h in piano, 300 m/h in salita, 500 m/h in discesa; al più lungo dei due tempi si somma metà dell'altro. 10 km con 600 m di salita fanno 3 ore e mezza.
 
 ## Registrazione dell'uscita
 
-- **Durante:** un pulsante comincia, un riquadro in alto mostra strada, tempo in cammino, salita e discesa. Continua a schermo spento, con una notifica sempre visibile come chiede Android, che dice strada, tempo e quanto manca. Se Android ferma la registrazione, un avviso invita a riprenderla. Ogni punto si salva subito: se l'app si chiude, alla riapertura l'uscita riprende.
-- **Con un percorso sulla mappa:** il riquadro dice quanta strada e quanta salita mancano, a che ora si arriva e se è dopo il tramonto, calcolato sul telefono senza rete. Nelle andate e ritorno e negli anelli lo stesso posto si incontra due volte: l'app capisce qual è dalla strada fatta fin lì. Sul profilo un punto segna dove si è. Dice anche quando si è lontani dal percorso o il GPS è spento o senza segnale.
+- **Durante:** un pulsante comincia, un riquadro in alto mostra strada, tempo in cammino, salita e discesa. Continua a schermo spento, con una notifica sempre visibile come chiede Android, che dice strada, tempo e quanto manca. Se Android ferma la registrazione, un avviso invita a riprenderla. Ogni punto si salva subito: se l'app si chiude, alla riapertura l'uscita riprende e l'app dice che c'è stata un'interruzione.
+- **Batteria:** molti telefoni, per risparmiarla, chiudono le app a schermo spento. Alla prima uscita, e se la registrazione si è interrotta, l'app chiede di poter lavorare senza questo limite.
+- **Con un percorso sulla mappa:** il riquadro dice quanta strada e quanta salita mancano, a che ora si arriva e se è dopo il tramonto, calcolato sul telefono senza rete. Nelle andate e ritorno e negli anelli lo stesso posto si incontra due volte: l'app capisce qual è dalla strada fatta fin lì. Sul profilo un punto segna dove si è. Dice anche quando si è lontani dal percorso, quando il GPS è spento o senza segnale e quando il risparmio energetico lo fermerebbe a schermo spento.
 - **Tocchi involontari:** mentre si registra, o con un percorso importato, un tocco non cambia il percorso: bisogna tenere premuto. Cancellarlo o togliere un punto chiede conferma.
 - **Percorso conservato:** il percorso sulla mappa resta anche se si chiude l'app, e alla riapertura si riprende da lì.
 - **Pulizia del segnale:** si scartano le posizioni imprecise, da fermi o impossibili a piedi. Che si è fermi lo dice la velocità misurata dal satellite.
@@ -56,7 +58,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 
 ## Meteo
 
-Con la rete, sotto i numeri del percorso compare una riga con il tempo previsto da adesso all'arrivo, nel punto più alto: cielo, temperatura, pioggia, raffiche di vento e ora del tramonto. Toccandola si vedono le prossime 18 ore. Le previsioni sono di Open-Meteo (CC BY 4.0), gratuite e senza chiave.
+Con la rete, sotto i numeri del percorso compare una riga con il tempo previsto da adesso all'arrivo, nel punto più alto: cielo, temperatura, pioggia, raffiche di vento e ora del tramonto. Toccandola si vedono le ore che restano di oggi e quelle di domani, dalle 5 alle 21. Con temporali, neve o raffiche da 60 km/h in su la riga diventa un avviso, che si legge anche a pannello chiuso. Se in cammino manca la rete restano le ultime previsioni ricevute. Le previsioni sono di Open-Meteo (CC BY 4.0), gratuite e senza chiave.
 
 ## File GPX e avviso
 
