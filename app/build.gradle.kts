@@ -47,6 +47,7 @@ android {
     }
 }
 
+// Ogni libreria aggiunta qui va anche in Componente, con la sua licenza.
 dependencies {
     implementation(project(":core"))
 

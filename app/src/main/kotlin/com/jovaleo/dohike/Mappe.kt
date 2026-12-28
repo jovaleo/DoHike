@@ -29,6 +29,7 @@ class Mappe(
     private val mappa: MapView,
     private val online: List<Layer>,
     private val memoria: SharedPreferences,
+    private val noteLegali: NoteLegali,
 ) {
     // Le mappe si riscaricano: non devono finire nella copia di sicurezza di Android.
     private val archivio = ArchivioMappe(File(activity.noBackupFilesDir, "mappe"))
@@ -126,6 +127,7 @@ class Mappe(
         righe += activity.getString(R.string.legenda) to {
             finestra = Legenda(activity).apri(mappaSalvata = salvata != null)
         }
+        righe += activity.getString(R.string.note_legali) to { noteLegali.apriElenco() }
         apri(
             AlertDialog.Builder(activity)
                 .setTitle(R.string.mappe)

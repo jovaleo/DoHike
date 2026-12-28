@@ -179,4 +179,12 @@
     <string name="legenda_t3">T3: impegnativo, da evitare</string>
     <string name="legenda_t4">Da T4 in su: alpinistico, da evitare</string>
     <string name="legenda_non_indicata">Difficoltà non indicata</string>
+
+    <string name="note_legali">Note legali</string>
+    <string name="nome_e_licenza">%1$s · %2$s</string>
+    <string name="avvertenza">Avvertenza</string>
+    <!-- La stessa del README. -->
+    <string name="testo_avvertenza">DoHike è un\'app personale e gratuita, data così com\'è, senza garanzie.\n\nPercorsi, difficoltà, tempi, meteo e posizione possono essere sbagliati o non aggiornati. Un sentiero può essere chiuso o franato, e il telefono può scaricarsi o perdere il segnale.\n\nL\'app è un aiuto in più: non sostituisce carta, segnavia, preparazione e prudenza.\n\nSei tu a valutare se un percorso è adatto a te e alle condizioni del momento, e usi l\'app a tuo rischio e pericolo. Nei limiti consentiti dalla legge, gli autori non sono responsabili se ti perdi, ti fai male o ci sono altri danni, a te o ad altri.</string>
+    <string name="accetto">Accetto</string>
+    <string name="esci">Esci</string>
 </resources>
