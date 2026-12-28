@@ -121,6 +121,8 @@ class Uscite(
         // Se la schermata è stata ricreata, qui c'è già quella nuova.
         if (Registrazione.alCambio === alCambio) Registrazione.alCambio = {}
         if (Registrazione.alSegnale === alSegnale) Registrazione.alSegnale = {}
+        // Se si chiude tutto con la fotocamera aperta, nella galleria resterebbe un'immagine vuota.
+        if (activity.isFinishing) inAttesa?.let(::togli)
         finestra?.dismiss()
         lavori.shutdown()
     }
@@ -292,7 +294,7 @@ class Uscite(
             put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/DoHike")
         }
-        val dove = activity.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, scheda)
+        val dove = preparaPosto(scheda)
         if (dove == null) {
             avvisa(R.string.niente_fotocamera)
             return
@@ -316,8 +318,33 @@ class Uscite(
         if (richiesta != SCATTA) return
         val dove = inAttesa ?: return
         inAttesa = null
-        if (risultato == Activity.RESULT_OK) Registrazione.aggiungiFoto(activity, dove.toString())
-        else activity.contentResolver.delete(dove, null, null)
+        if (risultato == Activity.RESULT_OK) {
+            Registrazione.aggiungiFoto(activity, dove.toString())
+        } else if (!togli(dove)) {
+            avvisa(R.string.foto_non_salvata)
+        }
+    }
+
+    /**
+     * Prepara nella galleria il posto della foto, con un file ancora vuoto: quelli senza file Android li
+     * toglie quando la ricontrolla, per esempio poco dopo l'accensione, e la foto andrebbe persa.
+     */
+    private fun preparaPosto(scheda: ContentValues): Uri? = try {
+        activity.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, scheda)
+            ?.also { activity.contentResolver.openOutputStream(it)?.close() }
+    } catch (e: Exception) {
+        // Se la galleria non è pronta risponde con errori di molti tipi.
+        Log.w("DoHike", "Posto della foto non preparato", e)
+        null
+    }
+
+    /** Toglie dalla galleria il posto di una foto non scattata. Falso se non c'era già più. */
+    private fun togli(dove: Uri): Boolean = try {
+        activity.contentResolver.delete(dove, null, null) > 0
+    } catch (e: RuntimeException) {
+        // Da Android 11 un posto che non c'è più risulta vietato.
+        Log.w("DoHike", "Posto della foto già tolto", e)
+        false
     }
 
     private fun apriFoto(una: Foto) {

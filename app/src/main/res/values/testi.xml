@@ -62,6 +62,7 @@
     <string name="scatta_foto">Scatta una foto</string>
     <string name="aspetta_posizione">Aspetto la posizione: riprova tra poco.</string>
     <string name="niente_fotocamera">Non riesco ad aprire la fotocamera.</string>
+    <string name="foto_non_salvata">La foto non è stata salvata.</string>
     <string name="foto_non_trovata">Questa foto non è più nella galleria.</string>
     <string name="avvisi_uscita">Avvisi durante l\'uscita</string>
     <string name="registrazione_ferma">La registrazione si è interrotta</string>
