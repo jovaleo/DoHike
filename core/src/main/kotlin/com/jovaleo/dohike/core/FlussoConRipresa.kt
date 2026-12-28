@@ -8,11 +8,14 @@ import java.net.URL
 /**
  * Legge un file da internet e, se la rete cade, si ricollega e continua da dove era.
  * Serve per i file grandi, che altrimenti andrebbero ricominciati da capo.
+ *
+ * @param continua si chiede prima di ogni nuovo tentativo: falso se intanto si è annullato
  */
 class FlussoConRipresa(
     private val indirizzo: String,
     private val tentativi: Int = 10,
     private val attesaMs: Long = 3_000,
+    private val continua: () -> Boolean = { true },
 ) : InputStream() {
 
     private var collegamento: HttpURLConnection? = null
@@ -41,7 +44,7 @@ class FlussoConRipresa(
                 throw e
             } catch (e: IOException) {
                 close()
-                if (++falliti >= tentativi) throw e
+                if (++falliti >= tentativi || !continua()) throw e
                 Thread.sleep(attesaMs)
             }
         }

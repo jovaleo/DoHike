@@ -26,6 +26,10 @@ class ArchivioZoneTest {
     private lateinit var server: HttpServer
     private lateinit var archivio: ArchivioZone
 
+    /** Dopo quanti byte il server chiude ogni collegamento, come quando cade la rete. */
+    private var siInterrompeDopo = Int.MAX_VALUE
+    private var richieste = 0
+
     @Before
     fun accendiServer() {
         server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
@@ -38,14 +42,16 @@ class ArchivioZoneTest {
                     richiesta.sendResponseHeaders(200, -1)
                 }
                 else -> {
-                    richiesta.sendResponseHeaders(200, dati.size.toLong())
-                    richiesta.responseBody.write(dati)
+                    richieste++
+                    val da = richiesta.requestHeaders.getFirst("Range")?.removeSurrounding("bytes=", "-")?.toInt() ?: 0
+                    richiesta.sendResponseHeaders(if (da > 0) 206 else 200, (dati.size - da).toLong())
+                    richiesta.responseBody.write(dati, da, minOf(siInterrompeDopo, dati.size - da))
                 }
             }
             richiesta.close()
         }
         server.start()
-        archivio = ArchivioZone(cartella.root, "http://127.0.0.1:${server.address.port}/")
+        archivio = ArchivioZone(cartella.root, "http://127.0.0.1:${server.address.port}/", attesaMs = 1)
     }
 
     @After
@@ -80,6 +86,22 @@ class ArchivioZoneTest {
     @Test
     fun `se si annulla non resta nulla`() {
         assertThrows(IOException::class.java) { archivio.scarica(zona) { false } }
+        assertTrue(cartella.root.list()!!.isEmpty())
+    }
+
+    @Test
+    fun `se la rete cade riprende da dove era`() {
+        siInterrompeDopo = 70_000
+        archivio.scarica(zona) { true }
+        assertArrayEquals(dati, File(cartella.root, "E10_N40.rd5").readBytes())
+        assertEquals(3, richieste)
+    }
+
+    @Test
+    fun `se si annulla mentre manca la rete non riprova`() {
+        siInterrompeDopo = 0
+        assertThrows(IOException::class.java) { archivio.scarica(zona) { richieste < 2 } }
+        assertEquals(2, richieste)
         assertTrue(cartella.root.list()!!.isEmpty())
     }
 
