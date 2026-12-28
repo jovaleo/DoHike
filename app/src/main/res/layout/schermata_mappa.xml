@@ -80,53 +80,52 @@
                     android:clickable="true"
                     android:elevation="4dp"
                     android:focusable="false"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
+                    android:orientation="vertical"
+                    android:paddingVertical="8dp"
                     android:paddingStart="16dp"
                     android:paddingEnd="8dp"
                     android:visibility="gone">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:paddingVertical="8dp">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/testo_uscita"
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:textColor="@color/testo_pannello"
                             android:textSize="16sp" />
 
-                        <!-- Quanto manca, o che cosa non va: compare durante l'uscita. -->
-                        <TextView
-                            android:id="@+id/stato_uscita"
-                            android:layout_width="match_parent"
+                        <ImageButton
+                            android:id="@+id/scatta_foto"
+                            style="?android:attr/borderlessButtonStyle"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/scatta_foto"
+                            android:src="@drawable/ic_foto"
+                            android:tint="@color/verde" />
+
+                        <Button
+                            android:id="@+id/chiudi_uscita"
+                            style="?android:attr/borderlessButtonStyle"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="@color/testo_pannello"
-                            android:textSize="16sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
+                            android:textColor="@color/verde" />
                     </LinearLayout>
 
-                    <ImageButton
-                        android:id="@+id/scatta_foto"
-                        style="?android:attr/borderlessButtonStyle"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/scatta_foto"
-                        android:src="@drawable/ic_foto"
-                        android:tint="@color/verde" />
-
-                    <Button
-                        android:id="@+id/chiudi_uscita"
-                        style="?android:attr/borderlessButtonStyle"
-                        android:layout_width="wrap_content"
+                    <!-- Quanto manca, o che cosa non va: compare durante l'uscita. -->
+                    <TextView
+                        android:id="@+id/stato_uscita"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/verde" />
+                        android:textColor="@color/testo_pannello"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </FrameLayout>
 

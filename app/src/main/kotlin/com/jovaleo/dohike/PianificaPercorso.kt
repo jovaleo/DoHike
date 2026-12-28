@@ -43,7 +43,6 @@ import org.mapsforge.map.layer.Layer
 import org.mapsforge.map.layer.overlay.Polyline
 import java.io.File
 import java.io.IOException
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -76,16 +75,19 @@ class PianificaPercorso(
     private val avvisoBreve: TextView = pannello.findViewById(R.id.avviso_breve)
     private val profilo: ProfiloView = pannello.findViewById(R.id.profilo)
     private val esporta: View = pannello.findViewById(R.id.esporta)
+    private val cancella: View = pannello.findViewById(R.id.cancella)
     private val togliUltimo: View = activity.findViewById(R.id.pulsante_indietro)
     private val rigaMeteo: TextView = pannello.findViewById(R.id.meteo)
     private val azione: Button = pannello.findViewById(R.id.azione)
 
     private val bordo = linea(R.color.bordo_percorso, 9f)
     private val tracciato = linea(R.color.percorso, 5f)
-    private val segni = StratoTappe(activity, alTocco = ::toccato, tenendoPremuto = ::aggiungi)
 
-    /** Da mettere sopra la mappa, in quest'ordine. */
-    val strati: List<Layer> = listOf(bordo, tracciato, segni)
+    /** I punti scelti, che vanno sopra le linee. */
+    val segni = StratoTappe(activity, alTocco = ::toccato, tenendoPremuto = ::aggiungi)
+
+    /** La linea del percorso, da mettere sopra la mappa in quest'ordine. */
+    val linee: List<Layer> = listOf(bordo, tracciato)
 
     // I dati si riscaricano: non devono finire nella copia di sicurezza di Android.
     private val archivio = ArchivioZone(File(activity.noBackupFilesDir, "zone"))
@@ -115,6 +117,10 @@ class PianificaPercorso(
     /** Il percorso che si vede nel pannello, se c'è. */
     private var daEsportare: Percorso? = null
 
+    /** Le cose da sapere anche con il pannello chiuso. */
+    private var difficoltaIgnota: String? = null
+    private var maltempo: String? = null
+
     /** Cambia a ogni richiesta: le risposte alle richieste vecchie si buttano. */
     @Volatile
     private var richiesta = 0
@@ -130,7 +136,7 @@ class PianificaPercorso(
         togliUltimo.setOnClickListener { togliUltimo() }
         esporta.setOnClickListener { daEsportare?.let(::esporta) }
         ascoltaDita()
-        pannello.findViewById<View>(R.id.cancella).setOnClickListener { cancella() }
+        cancella.setOnClickListener { cancella() }
     }
 
     /** Rimette sulla mappa il percorso dell'ultima volta. La prima volta di tutte spiega come si fa. */
@@ -140,7 +146,6 @@ class PianificaPercorso(
                 pannello.visibility = View.GONE
                 ricorda { ricorda(emptyList<Punto>()) }
             }
-            dettagli.visibility = View.GONE
             pannello.visibility = View.VISIBLE
             return
         }
@@ -151,6 +156,17 @@ class PianificaPercorso(
     /** Durante l'uscita segna sul profilo dove si è arrivati. */
     fun segnaDoveSono(situazione: Situazione?) {
         profilo.doveSono = situazione?.takeIf { it.sulPercorso }?.fattiM
+    }
+
+    /** Mette un segno sul posto cercato, finché non si cambia il percorso o si preme indietro. */
+    fun segnaPosto(punto: Punto?) {
+        segni.cercato = punto
+        indietro.aggiorna("posto", punto != null) { segnaPosto(null) }
+    }
+
+    /** Le previsioni partono da adesso: quando si riapre l'app si rifanno. */
+    fun aggiornaMeteo() {
+        daEsportare?.let(::chiediMeteo)
     }
 
     /**
@@ -241,9 +257,14 @@ class PianificaPercorso(
         val percorso = daEsportare
         val intero = aperto || percorso == null
         testata.visibility = if (percorso == null) View.GONE else View.VISIBLE
-        dettagli.visibility = if (intero) View.VISIBLE else View.GONE
+        val daCancellare = percorso != null || itinerario.tappe.isNotEmpty()
+        dettagli.visibility = if (intero && daCancellare) View.VISIBLE else View.GONE
         profilo.visibility = if (percorso?.conQuote == true && (intero || affiancati)) View.VISIBLE else View.GONE
-        avvisoBreve.visibility = if (!intero && avviso.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        // Dove sopra o sotto il messaggio non c'è altro, lo spazio dal bordo lo mette lui.
+        val spazio = activity.resources.getDimensionPixelSize(R.dimen.spazio_pannello)
+        messaggio.setPadding(0, if (percorso == null) spazio else 0, 0, if (intero) 0 else spazio)
+        avvisoBreve.text = listOfNotNull(maltempo, difficoltaIgnota).joinToString("\n")
+        avvisoBreve.visibility = if (intero || avvisoBreve.text.isEmpty()) View.GONE else View.VISIBLE
         maniglia.contentDescription = activity.getString(if (aperto) R.string.chiudi_dettagli else R.string.apri_dettagli)
         indietro.aggiorna("dettagli", aperto && percorso != null) { apri(false) }
     }
@@ -276,6 +297,7 @@ class PianificaPercorso(
         richiesta++
         motore.interrompi()
         segni.mostra(nuovo.tappe)
+        segnaPosto(null)
         disegna(null)
         Registrazione.percorso = null
         ricorda { ricorda(nuovo.tappe) }
@@ -284,7 +306,7 @@ class PianificaPercorso(
 
         if (!nuovo.completo) {
             fermaScaricamento()
-            scrivi(activity.getString(R.string.tocca_arrivo))
+            scrivi(activity.getString(if (Registrazione.traccia == null) R.string.tocca_arrivo else R.string.tieni_premuto_arrivo))
         } else if (scaricamento == null) {
             cercaPercorso()
         }
@@ -330,7 +352,7 @@ class PianificaPercorso(
                 limite,
             )
             avviso.visibility = View.VISIBLE
-            avvisoBreve.text =
+            difficoltaIgnota =
                 activity.getString(R.string.senza_difficolta_breve, Testi.distanza(percorso.senzaDifficoltaM))
         }
         profilo.mostra(percorso)
@@ -343,6 +365,7 @@ class PianificaPercorso(
     private fun chiediMeteo(percorso: Percorso) {
         val cima = percorso.punti.maxByOrNull { it.quotaM ?: 0.0 } ?: return
         lavoriMeteo.execute {
+            if (daEsportare !== percorso) return@execute
             val esito = runCatching { meteo.previsioni(cima.punto, cima.quotaM) }
             esito.onFailure { Log.w("DoHike", "Meteo non disponibile", it) }
             val previsioni = esito.getOrNull() ?: return@execute
@@ -351,15 +374,18 @@ class PianificaPercorso(
     }
 
     private fun mostraMeteo(previsioni: Previsioni, percorso: Percorso, quotaM: Double?) {
-        val adesso = LocalDateTime.now()
+        val adesso = previsioni.adesso()
         val ore = previsioni.tra(adesso, adesso.plusMinutes(maxOf(60, percorso.tempo.inWholeMinutes)))
         if (ore.isEmpty()) return
         val tramonto = previsioni.prossimoTramonto(adesso)?.format(ORA).orEmpty()
+        val pericolo = Meteo.pericolo(ore)
         rigaMeteo.text = activity.getString(R.string.meteo_ora, Meteo.riassunto(ore), tramonto)
+        rigaMeteo.setTextColor(activity.getColor(if (pericolo == null) R.color.testo_pannello else R.color.avviso))
         rigaMeteo.visibility = View.VISIBLE
+        maltempo = pericolo?.let { activity.getString(R.string.maltempo, it) }
+        mettiInVista()
         rigaMeteo.setOnClickListener {
-            val righe = previsioni.ore.filter { it.ora.plusHours(1) > adesso }.take(ORE_MOSTRATE)
-                .joinToString("\n") { "${it.ora.format(ORA)}  ${Meteo.riga(it)}" }
+            val righe = Meteo.oreDaMostrare(previsioni, previsioni.adesso())
             finestra?.dismiss()
             finestra = AlertDialog.Builder(activity)
                 .setTitle(activity.getString(R.string.meteo_titolo, Testi.quota(quotaM ?: 0.0)))
@@ -373,7 +399,7 @@ class PianificaPercorso(
     }
 
     private fun esporta(percorso: Percorso) {
-        val nome = activity.getString(R.string.nome_percorso, Testi.distanza(percorso.distanzaM))
+        val nome = activity.getString(R.string.nome_percorso, Testi.distanza(percorso.distanzaM)).replace('\u00A0', ' ')
         file().esporta(nome, Gpx.scrivi(nome, percorso))
     }
 
@@ -491,6 +517,8 @@ class PianificaPercorso(
         avviso.visibility = View.GONE
         rigaMeteo.visibility = View.GONE
         esporta.visibility = View.GONE
+        difficoltaIgnota = null
+        maltempo = null
         daEsportare = null
         profilo.mostra(null)
         mettiInVista()
@@ -529,7 +557,6 @@ class PianificaPercorso(
     }
 
     private companion object {
-        const val ORE_MOSTRATE = 18
         val ORA: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
         const val LONTANO_M = 250.0
 

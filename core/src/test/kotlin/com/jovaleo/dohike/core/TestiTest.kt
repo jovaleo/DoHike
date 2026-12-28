@@ -9,31 +9,34 @@ class TestiTest {
 
     @Test
     fun `sotto il chilometro si usano i metri`() {
-        assertEquals("850 m", Testi.distanza(853.0))
-        assertEquals("990 m", Testi.distanza(994.0))
-        assertEquals("1,0 km", Testi.distanza(996.0))
-        assertEquals("7,8 km", Testi.distanza(7775.0))
+        scritto("850 m", Testi.distanza(853.0))
+        scritto("990 m", Testi.distanza(994.0))
+        scritto("1,0 km", Testi.distanza(996.0))
+        scritto("7,8 km", Testi.distanza(7775.0))
     }
 
     @Test
     fun `il tempo si arrotonda a cinque minuti`() {
-        assertEquals("5 min", Testi.tempo(1.minutes))
-        assertEquals("35 min", Testi.tempo(36.minutes))
-        assertEquals("1 h", Testi.tempo(58.minutes))
-        assertEquals("3 h 30 min", Testi.tempo(210.minutes))
+        scritto("5 min", Testi.tempo(1.minutes))
+        scritto("35 min", Testi.tempo(36.minutes))
+        scritto("1 h", Testi.tempo(58.minutes))
+        scritto("3 h 30 min", Testi.tempo(210.minutes))
     }
 
     @Test
     fun `il tempo passato si scrive al minuto`() {
-        assertEquals("0 min", Testi.durata(30.seconds))
-        assertEquals("59 min", Testi.durata(59.minutes))
-        assertEquals("1 h 05 min", Testi.durata(65.minutes))
+        scritto("0 min", Testi.durata(30.seconds))
+        scritto("59 min", Testi.durata(59.minutes))
+        scritto("1 h 05 min", Testi.durata(65.minutes))
     }
 
     @Test
     fun `il peso si scrive in megabyte o gigabyte`() {
-        assertEquals("81 MB", Testi.peso(80_619_433))
-        assertEquals("1 MB", Testi.peso(1000))
-        assertEquals("1,5 GB", Testi.peso(1_461_000_000))
+        scritto("81 MB", Testi.peso(80_619_433))
+        scritto("1 MB", Testi.peso(1000))
+        scritto("1,5 GB", Testi.peso(1_461_000_000))
     }
+
+    /** Lo spazio tra il numero e l'unità è di quelli che non lasciano andare a capo. */
+    private fun scritto(atteso: String, testo: String) = assertEquals(atteso.replace(' ', '\u00A0'), testo)
 }

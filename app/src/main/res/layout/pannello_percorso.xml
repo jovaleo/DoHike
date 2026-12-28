@@ -21,7 +21,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="12dp"
+        android:paddingBottom="@dimen/spazio_pannello"
         android:visibility="gone">
 
         <ImageView
@@ -119,14 +119,12 @@
                 android:layout_weight="1" />
         </LinearLayout>
 
-        <!-- L'avviso in breve: anche con il pannello chiuso si deve vedere. -->
+        <!-- Gli avvisi in breve: anche con il pannello chiuso si devono vedere. -->
         <TextView
             android:id="@+id/avviso_breve"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
             android:textColor="@color/avviso"
             android:textSize="15sp" />
     </LinearLayout>
@@ -135,7 +133,6 @@
         android:id="@+id/messaggio"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="12dp"
         android:accessibilityLiveRegion="polite"
         android:textColor="@color/testo_pannello"
         android:textSize="15sp" />

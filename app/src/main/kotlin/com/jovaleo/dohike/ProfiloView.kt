@@ -71,9 +71,10 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         val conQuote = width >= dp(130f)
         val sinistra =
             if (conQuote) maxOf(scritte.measureText(testoAlto), scritte.measureText(testoBasso)) + dp(8f)
-            else dp(2f)
-        val destra = width - dp(2f)
-        val alto = dp(4f)
+            else dp(SEGNO)
+        // Il segno di dove si è deve starci tutto anche in cima e all'arrivo.
+        val destra = width - dp(SEGNO)
+        val alto = dp(SEGNO)
         val basso = height - riga - dp(6f)
 
         fun x(q: Quota) = (sinistra + (destra - sinistra) * q.distanzaM / lunghezzaM).toFloat()
@@ -93,8 +94,8 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         doveSono?.let { fatti ->
             val quota = percorso?.quotaA(fatti) ?: return@let
             val posto = x(Quota(fatti, quota))
-            canvas.drawCircle(posto, y(quota), dp(6.5f), bordoQui)
-            canvas.drawCircle(posto, y(quota), dp(5f), qui)
+            canvas.drawCircle(posto, y(quota), dp(SEGNO), bordoQui)
+            canvas.drawCircle(posto, y(quota), dp(SEGNO - 1.5f), qui)
         }
 
         // Con poco dislivello le due scritte si sovrapporrebbero: la più alta sale fin dove serve.
@@ -110,4 +111,9 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
     }
 
     private fun dp(valore: Float) = valore * resources.displayMetrics.density
+
+    private companion object {
+        /** Il raggio del segno di dove si è, in dp, bordo compreso. */
+        const val SEGNO = 6.5f
+    }
 }

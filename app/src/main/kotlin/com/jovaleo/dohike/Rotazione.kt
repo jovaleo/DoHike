@@ -1,13 +1,17 @@
 package com.jovaleo.dohike
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.view.View
 import org.mapsforge.core.graphics.Canvas
+import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.Point
 import org.mapsforge.core.model.Rotation
+import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.input.TouchGestureHandler
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView
+import org.mapsforge.map.layer.Layer
 import org.mapsforge.map.layer.cache.TileCache
 import kotlin.math.sqrt
 
@@ -51,6 +55,24 @@ fun MapView.memoriaImmagini(contesto: Context, nome: String, conserva: Boolean):
         model.frameBufferModel.overdrawFactor * sqrt(2.0),
         conserva,
     )
+
+/**
+ * Lo strato sotto a tutti gli altri: fa disegnare le immagini della mappa grandi come sono.
+ *
+ * Mapsforge riusa gli sfondi già fatti e Android, se nel frattempo è cambiata la dimensione dello schermo,
+ * rimpicciolisce le immagini che ci si disegnano sopra: tra una e l'altra resterebbero dei buchi.
+ */
+class Fondo : Layer() {
+    override fun draw(
+        boundingBox: BoundingBox,
+        zoomLevel: Byte,
+        canvas: Canvas,
+        topLeftPoint: Point,
+        rotation: Rotation,
+    ) {
+        AndroidGraphicFactory.getCanvas(canvas).density = Bitmap.DENSITY_NONE
+    }
+}
 
 /** Disegna intorno a un punto senza seguire la rotazione della mappa, così numeri e segni restano dritti. */
 inline fun Canvas.dritto(rotazione: Rotation, punto: Point, disegna: () -> Unit) {

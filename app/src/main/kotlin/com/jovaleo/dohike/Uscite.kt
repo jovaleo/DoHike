@@ -53,11 +53,15 @@ class Uscite(
     private val cerca: View = activity.findViewById(R.id.pulsante_cerca)
 
     private val archivio = Registrazione.archivio(activity)
+    private val batteria = Batteria(activity)
     private val lavori = Executors.newSingleThreadExecutor()
     private var finestra: AlertDialog? = null
 
     /** L'uscita salvata che si sta guardando. */
     private var guardata: Uscita? = null
+
+    /** Se l'uscita in corso è cominciata qui: il servizio ci mette un momento ad avviarsi. */
+    private var appenaAvviata = false
 
     /** La foto che si sta scattando con l'app della fotocamera. */
     private var inAttesa: Uri? = null
@@ -90,10 +94,16 @@ class Uscite(
         Registrazione.alSegnale = alSegnale
     }
 
+    /** Vero se c'è un'uscita cominciata e non finita. */
+    val inCorso: Boolean get() = archivio.registra
+
     /** Quando si torna nell'app: un'uscita rimasta aperta riprende da sola. */
     fun riprendi() {
         inVista = true
-        if (archivio.registra) Registrazione.avvia(activity)
+        if (archivio.registra && Registrazione.traccia == null && haPosizionePrecisa()) {
+            Registrazione.avvia(activity)
+            if (!appenaAvviata) dopoUnaFermata()
+        }
         aggiorna()
     }
 
@@ -115,9 +125,14 @@ class Uscite(
         lavori.shutdown()
     }
 
-    /** Dopo la risposta ai permessi chiesti da [comincia]. Senza notifiche si registra lo stesso. */
-    fun permessiDecisi() {
-        if (haPosizionePrecisa()) avvia() else avvisa(R.string.serve_posizione_precisa)
+    /**
+     * Dopo la risposta ai permessi chiesti da [comincia]: falso se manca la posizione precisa.
+     * Senza notifiche si registra lo stesso.
+     */
+    fun permessiDecisi(): Boolean {
+        if (!haPosizionePrecisa()) return false
+        avvia()
+        return true
     }
 
     private fun comincia() {
@@ -144,9 +159,26 @@ class Uscite(
             return
         }
         guardata = null
+        appenaAvviata = true
         Registrazione.avvia(activity)
         segui()
-        avvisa(R.string.uscita_cominciata)
+        if (batteria.limitaApp && !batteria.chiesto) chiediBatteria(R.string.spiega_batteria)
+        else avvisa(R.string.uscita_cominciata)
+    }
+
+    /** Il telefono ha chiuso l'app durante l'uscita: nella traccia manca un pezzo, ed è giusto saperlo. */
+    private fun dopoUnaFermata() {
+        if (batteria.limitaApp) chiediBatteria(R.string.spiega_batteria_dopo) else avvisa(R.string.uscita_ripresa)
+    }
+
+    private fun chiediBatteria(perche: Int) {
+        batteria.chiesto = true
+        apri(
+            AlertDialog.Builder(activity)
+                .setMessage(perche)
+                .setPositiveButton(R.string.continua) { _, _ -> batteria.togliLimite() }
+                .setNegativeButton(R.string.non_ora, null),
+        )
     }
 
     private fun finisci() {
@@ -228,6 +260,7 @@ class Uscite(
             !gps.isProviderEnabled(LocationManager.GPS_PROVIDER) -> StatoUscita(activity.getString(R.string.gps_spento), true)
             traccia.punti.isEmpty() -> StatoUscita(activity.getString(R.string.aspetto_gps), false)
             silenzio > SENZA_SEGNALE_MS -> StatoUscita(activity.getString(R.string.gps_perso), true)
+            batteria.spegneGps -> StatoUscita(activity.getString(R.string.risparmio_ferma_gps), true)
             else -> null
         }
     }
@@ -269,7 +302,7 @@ class Uscite(
             activity.startActivityForResult(
                 Intent(MediaStore.ACTION_IMAGE_CAPTURE)
                     .putExtra(MediaStore.EXTRA_OUTPUT, dove)
-                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
                 SCATTA,
             )
         } catch (_: ActivityNotFoundException) {
@@ -333,27 +366,21 @@ class Uscite(
     }
 
     private fun apriUscita(uscita: Uscita) {
+        val conLeSoste = Testi.durata(uscita.traccia.durata)
+        val soste =
+            if (conLeSoste == Testi.durata(uscita.traccia.inCammino)) ""
+            else "\n" + activity.getString(R.string.durata_con_soste, conLeSoste)
         apri(
             AlertDialog.Builder(activity)
-                // Con un elenco Android non mostra anche il messaggio: i numeri stanno nel titolo.
-                .setTitle(
-                    archivio.titolo(uscita.traccia) + "\n" + numeri(uscita.traccia) + "\n" +
-                        activity.getString(R.string.durata_con_soste, Testi.durata(uscita.traccia.durata)),
-                )
-                .setItems(
-                    arrayOf(
-                        activity.getString(R.string.mostra),
-                        activity.getString(R.string.esporta_gpx),
-                        activity.getString(R.string.elimina),
-                    ),
-                ) { _, quale ->
-                    when (quale) {
-                        0 -> if (Registrazione.traccia == null) mostra(uscita) else avvisa(R.string.prima_finisci)
-                        1 -> file.esporta(uscita.file.nameWithoutExtension, uscita.file.readText())
-                        else -> chiediElimina(uscita)
-                    }
+                .setTitle(archivio.titolo(uscita.traccia))
+                .setMessage(numeri(uscita.traccia) + soste)
+                .setPositiveButton(R.string.mostra) { _, _ ->
+                    if (Registrazione.traccia == null) mostra(uscita) else avvisa(R.string.prima_finisci)
                 }
-                .setNegativeButton(R.string.chiudi, null),
+                .setNegativeButton(R.string.elimina) { _, _ -> chiediElimina(uscita) }
+                .setNeutralButton(R.string.esporta) { _, _ ->
+                    file.esporta(uscita.file.nameWithoutExtension, uscita.file.readText())
+                },
         )
     }
 

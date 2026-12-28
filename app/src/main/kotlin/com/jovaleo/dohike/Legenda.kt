@@ -49,6 +49,7 @@ class Legenda(private val activity: Activity) {
         voce(Linea(activity.getColor(R.color.blu_posizione), 5f), R.string.legenda_traccia)
         voce(immagine(R.drawable.segno_posizione), R.string.legenda_posizione)
         voce(immagine(R.drawable.segno_foto), R.string.legenda_foto)
+        voce(immagine(R.drawable.segno_cercato), R.string.legenda_cercato)
 
         titolo(R.string.legenda_impianti)
         voce(Linea(activity.getColor(R.color.impianti), 3f), R.string.legenda_fune)

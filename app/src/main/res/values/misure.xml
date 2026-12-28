@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="margine">8dp</dimen>
+    <dimen name="spazio_pannello">12dp</dimen>
     <dimen name="scritte_profilo">11sp</dimen>
     <dimen name="altezza_profilo">76dp</dimen>
     <dimen name="pannello_di_lato">320dp</dimen>
