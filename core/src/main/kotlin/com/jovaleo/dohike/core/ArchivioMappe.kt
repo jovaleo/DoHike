@@ -20,7 +20,7 @@ enum class MappaOffline(val file: String, val daScaricare: Long, val sulTelefono
 }
 
 /**
- * Le mappe salvate sul telefono, da vedere senza rete, e il tema che dice come disegnarle.
+ * Le mappe salvate sul telefono, da vedere senza rete. Come si disegnano lo dice [StileMappa].
  *
  * Vengono da OpenAndroMaps, un progetto di volontari: si scarica solo quello che si sceglie.
  */
@@ -28,17 +28,17 @@ class ArchivioMappe(
     private val cartella: File,
     private val server: String = "https://ftp.gwdg.de/pub/misc/openstreetmap/openandromaps",
 ) {
-    private val cartellaTema = File(cartella, "tema")
-
-    /** Il file che dice a Mapsforge come disegnare le mappe. */
-    val tema = File(cartellaTema, "Elevate.xml")
-
     fun file(mappa: MappaOffline) = File(cartella, "${mappa.file}.map")
 
-    fun presenti(): List<MappaOffline> = MappaOffline.entries.filter { file(it).exists() && tema.exists() }
+    fun presenti(): List<MappaOffline> = MappaOffline.entries.filter { file(it).exists() }
 
     fun elimina(mappa: MappaOffline) {
         file(mappa).delete()
+    }
+
+    /** Toglie il tema Elevate, che le prime versioni dell'app scaricavano insieme alla mappa. */
+    fun eliminaVecchioTema() {
+        File(cartella, "tema").deleteRecursively()
     }
 
     /**
@@ -49,8 +49,6 @@ class ArchivioMappe(
      */
     fun scarica(mappa: MappaOffline, avanzamento: (Long) -> Boolean) {
         cartella.mkdirs()
-        if (!tema.exists()) scaricaTema()
-
         val parziale = File(cartella, "${mappa.file}.parziale")
         try {
             var scaricati = 0L
@@ -69,34 +67,6 @@ class ArchivioMappe(
             if (!parziale.renameTo(file(mappa))) throw IOException("Non riesco a salvare la mappa")
         } finally {
             parziale.delete()
-        }
-    }
-
-    private fun scaricaTema() {
-        val parziale = File(cartella, "tema.parziale")
-        parziale.deleteRecursively()
-        try {
-            FlussoConRipresa("$server/themes/elevate/Elevate.zip").use { arrivo ->
-                val zip = ZipInputStream(arrivo.buffered(PEZZO))
-                for (voce in generateSequence { zip.nextEntry }) {
-                    val file = File(parziale, voce.name)
-                    // Un nome come "../altro" scriverebbe fuori dalla cartella.
-                    if (!file.canonicalPath.startsWith(parziale.canonicalPath + File.separator)) {
-                        throw IOException("Nome non valido nel tema: ${voce.name}")
-                    }
-                    if (voce.isDirectory) {
-                        file.mkdirs()
-                    } else {
-                        file.parentFile?.mkdirs()
-                        file.outputStream().use { copia(zip, it) {} }
-                    }
-                }
-            }
-            if (!File(parziale, tema.name).exists()) throw IOException("Il tema scaricato non è completo")
-            cartellaTema.deleteRecursively()
-            if (!parziale.renameTo(cartellaTema)) throw IOException("Non riesco a salvare il tema")
-        } finally {
-            parziale.deleteRecursively()
         }
     }
 
