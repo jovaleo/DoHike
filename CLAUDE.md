@@ -12,7 +12,7 @@ La specifica è in `docs/specifica.md`. Leggi la parte che riguarda il lavoro pr
 
 La chiave di firma sta solo nei segreti di GitHub (`ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD`). Non metterla mai nel repository e non rigenerarla: gli aggiornamenti non si installerebbero più.
 
-Dati dell'app: `applicationId` = `com.jovaleo.dohike`, Android minimo 8.0 (API 26). L'`applicationId` non si cambia: per Android diventerebbe un'altra app e i dati andrebbero persi.
+Dati dell'app: `applicationId` = `com.jovaleo.dohike`, Android minimo 13 (API 33). L'`applicationId` non si cambia: per Android diventerebbe un'altra app e i dati andrebbero persi.
 
 ## Comandi
 

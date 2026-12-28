@@ -13,8 +13,6 @@ import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Build
-import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
@@ -75,11 +73,7 @@ class Registrazione : Service(), LocationListener {
         if (percorso == null) percorso = percorsoAperto(this).percorso
         try {
             val iniziale = archivio.tracciaInCorso()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIFICA, notifica(iniziale), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-            } else {
-                startForeground(NOTIFICA, notifica(iniziale))
-            }
+            startForeground(NOTIFICA, notifica(iniziale), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             if (!archivio.registra) {
                 stopSelf()
                 return START_NOT_STICKY
@@ -177,9 +171,6 @@ class Registrazione : Service(), LocationListener {
 
     override fun onProviderEnabled(provider: String) = alSegnale()
     override fun onProviderDisabled(provider: String) = alSegnale()
-
-    @Deprecated("Lo chiamano solo le versioni di Android più vecchie")
-    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
     /** Si legge anche a schermo bloccato: la strada fatta e quella che manca. */
     private fun notifica(traccia: Traccia): Notification {

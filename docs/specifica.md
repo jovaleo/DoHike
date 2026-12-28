@@ -53,7 +53,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 - **Pulizia del segnale:** si scartano le posizioni imprecise, da fermi o impossibili a piedi. Che si è fermi lo dice la velocità misurata dal satellite.
 - **Tempo in cammino:** le soste non contano. Su una salita ripida si va piano quasi come da fermi, quindi una sosta si riconosce perché tra due punti è passato più di 2,5 volte il tempo che serve su quella pendenza, e almeno un minuto.
 - **Salita e discesa:** in altezza il GPS sbaglia di 5-15 metri, e a sommare gli errori una passeggiata in piano diventerebbe una montagna. Quando si è sul percorso si usa quindi la quota dei sentieri; altrove quella del GPS, che cambia solo oltre il suo errore. I dislivelli sotto gli 8 metri non contano, né qui né nei percorsi calcolati.
-- **Foto:** durante l'uscita un pulsante apre la fotocamera. La foto finisce nella galleria e sulla mappa compare dove si era; toccandola si apre. Serve Android 10 o successivo.
+- **Foto:** durante l'uscita un pulsante apre la fotocamera. La foto finisce nella galleria e sulla mappa compare dove si era; toccandola si apre.
 - **Archivio:** un file GPX per uscita, nella memoria dell'app. Si riguarda sulla mappa o si elimina.
 
 ## Meteo
