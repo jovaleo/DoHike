@@ -60,24 +60,24 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          for nome in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
-            if [ -z "${!nome}" ]; then
-              echo "::error::Manca il segreto $nome (Settings > Secrets and variables > Actions)."
-              exit 1
-            fi
-          done
-          chiave="$RUNNER_TEMP/dohike.keystore"
-          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$chiave" ||
-             ! elenco=$(keytool -list -keystore "$chiave" -storepass:env ANDROID_KEYSTORE_PASSWORD); then
-            echo "::error::La chiave di firma non si apre: ricopia i segreti ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD."
+          ferma() {
+            echo "::error::$1 (Settings > Secrets and variables > Actions)."
             exit 1
-          fi
+          }
+          [ -n "$ANDROID_KEYSTORE_BASE64" ] || ferma "Manca il segreto ANDROID_KEYSTORE_BASE64"
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || ferma "Manca il segreto ANDROID_KEYSTORE_PASSWORD"
+          chiave="$RUNNER_TEMP/dohike.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$chiave" ||
+            ferma "Il testo in ANDROID_KEYSTORE_BASE64 non è completo: ricopialo tutto"
+          # Un testo tagliato a volte si decodifica lo stesso: lo distingue l'errore di keytool.
+          elenco=$(keytool -list -keystore "$chiave" -storepass:env ANDROID_KEYSTORE_PASSWORD) ||
+            case "$elenco" in
+              *"password was incorrect"*) ferma "La chiave è intera, ma la password in ANDROID_KEYSTORE_PASSWORD non è la sua" ;;
+              *) ferma "Il testo in ANDROID_KEYSTORE_BASE64 non è completo: ricopialo tutto" ;;
+            esac
           # Il nome della chiave si legge dal file, dalla riga "nome, data, PrivateKeyEntry".
           voce=$(printf '%s\n' "$elenco" | awk -F', ' '/PrivateKeyEntry/ { print $1; exit }')
-          if [ -z "$voce" ]; then
-            echo "::error::In ANDROID_KEYSTORE_BASE64 non c'è una chiave per firmare."
-            exit 1
-          fi
+          [ -n "$voce" ] || ferma "In ANDROID_KEYSTORE_BASE64 non c'è una chiave per firmare"
           echo "ANDROID_KEYSTORE_FILE=$chiave" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_ALIAS=$voce" >> "$GITHUB_ENV"
 
