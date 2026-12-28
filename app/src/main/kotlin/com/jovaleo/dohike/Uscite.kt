@@ -100,9 +100,12 @@ class Uscite(
     /** Quando si torna nell'app: un'uscita rimasta aperta riprende da sola. */
     fun riprendi() {
         inVista = true
-        if (archivio.registra && Registrazione.traccia == null && haPosizionePrecisa()) {
+        if (archivio.registra && haPosizionePrecisa()) {
+            val ferma = Registrazione.traccia == null
+            // Anche se registra già: partita mentre lo schermo si spegneva, da Android 11 avrebbe la posizione
+            // solo con l'app aperta. Chiederlo da qui le ridà il permesso.
             Registrazione.avvia(activity)
-            if (!appenaAvviata) dopoUnaFermata()
+            if (ferma && !appenaAvviata) dopoUnaFermata()
         }
         aggiorna()
     }

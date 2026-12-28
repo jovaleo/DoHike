@@ -290,7 +290,7 @@ class Registrazione : Service(), LocationListener {
 
         /** Avvia il servizio per l'uscita già cominciata nell'archivio. Serve il permesso della posizione precisa. */
         fun avvia(context: Context) {
-            if (traccia == null && context.checkSelfPermission(ACCESS_FINE_LOCATION) == PERMISSION_GRANTED) {
+            if (context.checkSelfPermission(ACCESS_FINE_LOCATION) == PERMISSION_GRANTED) {
                 context.startForegroundService(Intent(context, Registrazione::class.java))
             }
         }
