@@ -17,7 +17,7 @@ android {
     defaultConfig {
         // Non cambiarlo mai: per Android diventerebbe un'altra app.
         applicationId = "com.jovaleo.dohike"
-        minSdk = 26
+        minSdk = 33
         targetSdk = 36
         versionCode = numeroBuild
         versionName = "1.0.$numeroBuild"

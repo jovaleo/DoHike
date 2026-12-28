@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
@@ -22,7 +21,7 @@ class Batteria(private val activity: Activity) {
 
     /** Vero se con il risparmio energetico acceso il GPS si spegne insieme allo schermo. */
     val spegneGps: Boolean
-        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && when (energia.locationPowerSaveMode) {
+        get() = when (energia.locationPowerSaveMode) {
             PowerManager.LOCATION_MODE_NO_CHANGE, PowerManager.LOCATION_MODE_FOREGROUND_ONLY -> false
             else -> true
         }

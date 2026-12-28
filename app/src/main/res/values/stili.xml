@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- La mappa passa sotto le barre di sistema, che diventano trasparenti. -->
     <style name="Tema.DoHike" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/verde</item>
         <item name="android:colorAccent">@color/verde</item>
-        <item name="android:statusBarColor">@color/verde</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <!-- I pulsanti sopra la mappa: abbastanza grandi per il dito, non di più. -->

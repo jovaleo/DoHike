@@ -15,7 +15,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -141,13 +140,6 @@ class MappaActivity : Activity(), LocationListener {
         super.onSaveInstanceState(outState)
         outState.putBoolean(SEGUI, segui)
         uscite.salva(outState)
-    }
-
-    // Il controllo di Android cerca una libreria che l'app non usa: al suo posto c'è GestoIndietro.
-    @SuppressLint("GestureBackNavigation")
-    @Deprecated("Dalle versioni nuove di Android risponde direttamente GestoIndietro")
-    override fun onBackPressed() {
-        if (!indietro.chiudiUltimo()) super.onBackPressed()
     }
 
     @Deprecated("L'alternativa sta in una libreria che l'app non usa")
@@ -310,8 +302,6 @@ class MappaActivity : Activity(), LocationListener {
 
     /** La mappa occupa tutto lo schermo; pulsanti e scritte restano fuori dalle barre di sistema. */
     private fun usaTuttoLoSchermo(comandi: View) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-
         window.setDecorFitsSystemWindows(false)
         val velo = findViewById<View>(R.id.velo)
         comandi.setOnApplyWindowInsetsListener { _, margini ->
@@ -463,14 +453,7 @@ class MappaActivity : Activity(), LocationListener {
         return location.elapsedRealtimeNanos - ora < VENTI_SECONDI
     }
 
-    // Vuoti, ma prima di Android 11 devono esserci lo stesso.
-    override fun onProviderEnabled(provider: String) = Unit
-    override fun onProviderDisabled(provider: String) = Unit
-
-    @Deprecated("Lo chiamano solo le versioni di Android più vecchie")
-    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
-
-    /** Da Android 12 questi messaggi hanno solo due righe: i testi devono stare entro 45 lettere. */
+    /** Questi messaggi hanno solo due righe: i testi devono stare entro 45 lettere. */
     private fun avvisa(testo: Int) = Toast.makeText(this, testo, Toast.LENGTH_LONG).show()
 
     private companion object {

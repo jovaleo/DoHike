@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.location.LocationManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
@@ -102,8 +101,8 @@ class Uscite(
         inVista = true
         if (archivio.registra && haPosizionePrecisa()) {
             val ferma = Registrazione.traccia == null
-            // Anche se registra già: partita mentre lo schermo si spegneva, da Android 11 avrebbe la posizione
-            // solo con l'app aperta. Chiederlo da qui le ridà il permesso.
+            // Anche se registra già: partita mentre lo schermo si spegneva, avrebbe la posizione solo con
+            // l'app aperta. Chiederlo da qui le ridà il permesso.
             Registrazione.avvia(activity)
             if (ferma && !appenaAvviata) dopoUnaFermata()
         }
@@ -146,11 +145,7 @@ class Uscite(
                 add(ACCESS_FINE_LOCATION)
                 add(android.Manifest.permission.ACCESS_COARSE_LOCATION)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                activity.checkSelfPermission(POST_NOTIFICATIONS) != PERMISSION_GRANTED
-            ) {
-                add(POST_NOTIFICATIONS)
-            }
+            if (activity.checkSelfPermission(POST_NOTIFICATIONS) != PERMISSION_GRANTED) add(POST_NOTIFICATIONS)
         }
         if (mancanti.isEmpty()) avvia() else activity.requestPermissions(mancanti.toTypedArray(), RICHIESTA)
     }
@@ -213,9 +208,7 @@ class Uscite(
         cerca.visibility = riquadro.visibility
         barra.visibility = if (traccia == null) View.VISIBLE else View.GONE
         registra.visibility = if (inCorso == null) View.VISIBLE else View.GONE
-        // Prima di Android 10 per salvare nella galleria servirebbe un altro permesso.
-        scatta.visibility =
-            if (inCorso != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) View.VISIBLE else View.GONE
+        scatta.visibility = if (inCorso != null) View.VISIBLE else View.GONE
         foto.mostra(traccia?.foto.orEmpty())
         strato.clear()
         if (traccia != null) {
@@ -287,7 +280,6 @@ class Uscite(
     // Foto
 
     private fun scatta() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         if (Registrazione.traccia?.punti.isNullOrEmpty()) {
             avvisa(R.string.aspetta_posizione)
             return
@@ -345,7 +337,7 @@ class Uscite(
     private fun togli(dove: Uri): Boolean = try {
         activity.contentResolver.delete(dove, null, null) > 0
     } catch (e: RuntimeException) {
-        // Da Android 11 un posto che non c'è più risulta vietato.
+        // Un posto che non c'è più risulta vietato.
         Log.w("DoHike", "Posto della foto già tolto", e)
         false
     }
