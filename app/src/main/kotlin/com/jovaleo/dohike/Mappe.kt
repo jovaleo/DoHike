@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.SharedPreferences
 import android.util.Log
-import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.widget.TextView
 import android.widget.Toast
@@ -14,7 +13,7 @@ import com.jovaleo.dohike.core.Testi
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.view.MapView
 import org.mapsforge.map.datastore.MultiMapDataStore
-import org.mapsforge.map.layer.Layer
+import org.mapsforge.map.layer.download.TileDownloadLayer
 import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.ExternalRenderTheme
@@ -27,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class Mappe(
     private val activity: Activity,
     private val mappa: MapView,
-    private val online: List<Layer>,
+    private val online: List<TileDownloadLayer>,
     private val memoria: SharedPreferences,
 ) {
     // Le mappe si riscaricano: non devono finire nella copia di sicurezza di Android.
@@ -44,8 +43,13 @@ class Mappe(
         set(valore) = memoria.edit().putBoolean(SENZA_RETE, valore).apply()
 
     init {
-        activity.findViewById<View>(R.id.pulsante_mappe).setOnClickListener { apri() }
         mostra()
+    }
+
+    /** La mappa che si sta usando, per disegnarla anche fuori dallo schermo. */
+    fun fonte(): FonteImmagini {
+        val (base, sentieri) = online
+        return salvata?.let { FonteSalvata(it, mappa.model.displayModel) } ?: FonteOnline(base, sentieri)
     }
 
     fun chiudi() {
@@ -107,7 +111,8 @@ class Mappe(
 
     // Scelta
 
-    private fun apri() {
+    /** L'elenco delle mappe: quale usare, quali scaricare o eliminare. */
+    fun apri() {
         val presenti = archivio.presenti()
         val righe = mutableListOf<Pair<String, () -> Unit>>()
         righe += segnata(R.string.mappa_online, salvata == null) to { usa(false) }

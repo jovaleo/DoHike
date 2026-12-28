@@ -161,33 +161,31 @@
                     android:clipChildren="false"
                     android:orientation="horizontal">
 
-                    <Button
-                        android:id="@+id/pulsante_registra"
-                        style="?android:attr/borderlessButtonStyle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginEnd="8dp"
-                        android:background="@drawable/pulsante_registra"
-                        android:contentDescription="@string/registra_uscita"
-                        android:drawableStart="@drawable/ic_registra"
-                        android:drawablePadding="8dp"
-                        android:drawableTint="@android:color/white"
-                        android:elevation="4dp"
-                        android:maxLines="1"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="18dp"
-                        android:text="@string/registra"
-                        android:textAllCaps="false"
-                        android:textColor="@android:color/white"
-                        android:textSize="16sp" />
+                    <!-- Apre registrazione, mappe e Google Maps: res/menu/comandi.xml. -->
+                    <ImageButton
+                        android:id="@+id/pulsante_menu"
+                        style="@style/PulsanteTondo"
+                        android:layout_marginTop="0dp"
+                        android:contentDescription="@string/menu"
+                        android:src="@drawable/ic_menu" />
 
-                    <!-- Compare quando c'è almeno un punto. -->
+                    <!-- Compaiono quando c'è qualcosa da annullare o da rimettere. -->
                     <ImageButton
                         android:id="@+id/pulsante_indietro"
                         style="@style/PulsanteTondo"
+                        android:layout_marginStart="8dp"
                         android:layout_marginTop="0dp"
-                        android:contentDescription="@string/togli_ultimo"
+                        android:contentDescription="@string/annulla_cambiamento"
                         android:src="@drawable/ic_indietro"
+                        android:visibility="gone" />
+
+                    <ImageButton
+                        android:id="@+id/pulsante_avanti"
+                        style="@style/PulsanteTondo"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginTop="0dp"
+                        android:contentDescription="@string/ripeti_cambiamento"
+                        android:src="@drawable/ic_avanti"
                         android:visibility="gone" />
                 </LinearLayout>
 
@@ -206,26 +204,6 @@
                         android:src="@drawable/ic_bussola"
                         android:tint="@null"
                         android:visibility="gone" />
-
-                    <!-- Compare quando la barra di ricerca lascia il posto all'uscita. -->
-                    <ImageButton
-                        android:id="@+id/pulsante_cerca"
-                        style="@style/PulsanteTondo"
-                        android:contentDescription="@string/cerca_posto"
-                        android:src="@drawable/ic_cerca"
-                        android:visibility="gone" />
-
-                    <ImageButton
-                        android:id="@+id/pulsante_mappe"
-                        style="@style/PulsanteTondo"
-                        android:contentDescription="@string/mappe"
-                        android:src="@drawable/ic_mappe" />
-
-                    <ImageButton
-                        android:id="@+id/pulsante_satellite"
-                        style="@style/PulsanteTondo"
-                        android:contentDescription="@string/apri_satellite"
-                        android:src="@drawable/ic_satellite" />
 
                     <ImageButton
                         android:id="@+id/pulsante_posizione"

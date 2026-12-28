@@ -25,6 +25,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.Toast
 import com.jovaleo.dohike.core.GoogleMaps
 import com.jovaleo.dohike.core.Punto
@@ -53,6 +54,7 @@ class MappaActivity : Activity(), LocationListener {
     private lateinit var uscite: Uscite
     private lateinit var file: FileGpx
     private lateinit var mappe: Mappe
+    private lateinit var immagine: ImmaginePercorso
     private lateinit var rotazione: Rotazione
     private lateinit var segnoPosizione: MyLocationOverlay
     private lateinit var pulsantePosizione: ImageButton
@@ -60,6 +62,7 @@ class MappaActivity : Activity(), LocationListener {
     private lateinit var memoria: SharedPreferences
 
     private val indietro = GestoIndietro(this)
+    private var menu: PopupMenu? = null
     private var ultimaPosizione: LatLong? = null
     private var oraUltimoGps: Long? = null
 
@@ -92,7 +95,8 @@ class MappaActivity : Activity(), LocationListener {
         vista = Vista(this, mappa)
         pulsantePosizione = findViewById(R.id.pulsante_posizione)
 
-        pianifica = PianificaPercorso(this, mappa, findViewById(R.id.pannello), indietro, vista::scopri) { file }
+        pianifica =
+            PianificaPercorso(this, mappa, findViewById(R.id.pannello), indietro, vista::scopri, { file }) { immagine }
         file = FileGpx(this) { percorso ->
             pianifica.mostraImportato(percorso)
             inquadra(percorso.punti.map { it.punto })
@@ -107,8 +111,7 @@ class MappaActivity : Activity(), LocationListener {
         pulsantePosizione.setOnClickListener { mostraDoveSono() }
         cerca = CercaPosto(this, { vista.centro }, ::mostraPosto, pianifica::aggiungi)
         findViewById<View>(R.id.barra_cerca).setOnClickListener { cerca.apri() }
-        findViewById<View>(R.id.pulsante_cerca).setOnClickListener { cerca.apri() }
-        findViewById<View>(R.id.pulsante_satellite).setOnClickListener { scegliGoogleMaps() }
+        findViewById<View>(R.id.pulsante_menu).setOnClickListener(::apriMenu)
         spiegaPulsanti(findViewById(R.id.comandi))
         // Se l'app si era chiusa durante un'uscita si torna a seguire chi cammina.
         segui = savedInstanceState?.getBoolean(SEGUI) ?: uscite.inCorso
@@ -155,6 +158,8 @@ class MappaActivity : Activity(), LocationListener {
     }
 
     override fun onDestroy() {
+        menu?.dismiss()
+        immagine.chiudi()
         cerca.chiudi()
         mappe.chiudi()
         uscite.chiudi()
@@ -191,6 +196,7 @@ class MappaActivity : Activity(), LocationListener {
         mappa.addLayer(uscite.foto)
         mappa.addLayer(segnoPosizione)
         mappe = Mappe(this, mappa, strati, memoria)
+        immagine = ImmaginePercorso(this, mappa.model.displayModel, mappe::fonte)
         rotazione = Rotazione(mappa, findViewById(R.id.pulsante_bussola))
 
         mappa.addInputListener(object : InputListener {
@@ -264,7 +270,7 @@ class MappaActivity : Activity(), LocationListener {
             }
         pianifica.disponi(affiancati = !diLato && configurazione.screenWidthDp / configurazione.fontScale >= 340)
 
-        // In orizzontale l'altezza è poca: i pulsanti a destra arrivano fino in cima, accanto alla barra.
+        // In orizzontale l'altezza è poca: con la bussola i pulsanti a destra possono arrivare accanto alla barra.
         val inAlto = findViewById<View>(R.id.in_alto)
         inAlto.layoutParams = (inAlto.layoutParams as ViewGroup.MarginLayoutParams).apply {
             marginEnd = if (diLato) resources.getDimensionPixelSize(R.dimen.colonna_pulsanti) else 0
@@ -311,6 +317,26 @@ class MappaActivity : Activity(), LocationListener {
             comandi.setPadding(barre.left, barre.top, barre.right, barre.bottom)
             velo.layoutParams = velo.layoutParams.apply { height = barre.top }
             margini
+        }
+    }
+
+    /** I comandi che non stanno sulla mappa, per non coprirla. Un tocco fuori o il tasto indietro lo chiude. */
+    private fun apriMenu(pulsante: View) {
+        menu = PopupMenu(this, pulsante).apply {
+            inflate(R.menu.comandi)
+            setForceShowIcon(true)
+            menu.findItem(R.id.menu_registra).isVisible = Registrazione.traccia == null
+            menu.findItem(R.id.menu_cerca).isVisible = findViewById<View>(R.id.barra).visibility != View.VISIBLE
+            setOnMenuItemClickListener { voce ->
+                when (voce.itemId) {
+                    R.id.menu_registra -> uscite.comincia()
+                    R.id.menu_cerca -> cerca.apri()
+                    R.id.menu_mappe -> mappe.apri()
+                    R.id.menu_google_maps -> scegliGoogleMaps()
+                }
+                true
+            }
+            show()
         }
     }
 

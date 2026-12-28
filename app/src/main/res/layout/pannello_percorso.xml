@@ -181,11 +181,23 @@
                 android:gravity="end"
                 android:orientation="horizontal">
 
+                <!-- Stretti perché ci stiano tutti e tre anche con il telefono in orizzontale. -->
+                <Button
+                    android:id="@+id/condividi"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/condividi" />
+
                 <Button
                     android:id="@+id/esporta"
                     style="?android:attr/buttonBarButtonStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="8dp"
                     android:text="@string/esporta" />
 
                 <Button
@@ -193,6 +205,8 @@
                     style="?android:attr/buttonBarButtonStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="8dp"
                     android:text="@string/cancella" />
             </LinearLayout>
         </LinearLayout>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La parte sotto la mappa nell'immagine da condividere. Non compare mai sullo schermo. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@android:color/white"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/immagine_riepilogo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/testo_pannello"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/immagine_dettagli"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/testo_pannello"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/immagine_avviso"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/avviso"
+        android:textSize="15sp" />
+
+    <com.jovaleo.dohike.ProfiloView
+        android:id="@+id/immagine_profilo"
+        android:layout_width="match_parent"
+        android:layout_height="130dp"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/immagine_fonti"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/testo_fonti"
+        android:textSize="11sp" />
+</LinearLayout>

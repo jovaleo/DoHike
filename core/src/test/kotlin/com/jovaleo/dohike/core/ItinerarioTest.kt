@@ -34,10 +34,18 @@ class ItinerarioTest {
     }
 
     @Test
-    fun `togliendo l'ultimo punto il precedente torna arrivo`() {
-        assertEquals(base, base.aggiungi(Punto(44.01, 10.1)).senzaUltimo())
-        assertEquals(listOf(partenza), base.senzaUltimo().tappe)
-        assertEquals(Itinerario(), Itinerario().senzaUltimo())
+    fun `spostando un punto gli altri restano al loro posto`() {
+        val altrove = Punto(44.02, 10.2)
+        assertEquals(listOf(altrove, arrivo), base.sposta(0, altrove).tappe)
+        assertEquals(listOf(partenza, altrove), base.sposta(1, altrove).tappe)
+        // In un anello partenza e arrivo coincidono: se ne sposta uno solo.
+        assertEquals(listOf(partenza, arrivo, altrove), base.aggiungi(partenza).sposta(2, altrove).tappe)
+    }
+
+    @Test
+    fun `i passi aggiungono un punto alla volta`() {
+        assertEquals(listOf(listOf(partenza), listOf(partenza, arrivo)), base.passi.map { it.tappe })
+        assertEquals(emptyList<Itinerario>(), Itinerario().passi)
     }
 
     @Test

@@ -13,6 +13,9 @@ object FontiMappa {
     const val ZOOM_MINIMO: Byte = 5
     const val ZOOM_MASSIMO: Byte = 17
 
+    /** Quante immagini si chiedono insieme a ciascun servizio. */
+    const val RICHIESTE_INSIEME = 4
+
     /** Mappa topografica con sentieri e curve di livello. */
     val base: OnlineTileSource = fonte("OpenTopoMap", "tile.opentopomap.org", "/")
 
@@ -25,7 +28,7 @@ object FontiMappa {
             .setName(nome)
             .setProtocol("https")
             .setBaseUrl(cartella)
-            .setParallelRequestsLimit(4)
+            .setParallelRequestsLimit(RICHIESTE_INSIEME)
             .setZoomLevelMin(ZOOM_MINIMO)
             .setZoomLevelMax(ZOOM_MASSIMO)
             .also { it.userAgent = "DoHike (app personale per Android)" }

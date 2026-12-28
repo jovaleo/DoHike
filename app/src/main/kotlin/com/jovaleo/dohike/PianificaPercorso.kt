@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.ArchivioZone
+import com.jovaleo.dohike.core.Cronologia
 import com.jovaleo.dohike.core.DifficoltaSac
 import com.jovaleo.dohike.core.Gpx
 import com.jovaleo.dohike.core.Itinerario
@@ -32,14 +33,7 @@ import com.jovaleo.dohike.core.Punto
 import com.jovaleo.dohike.core.Situazione
 import com.jovaleo.dohike.core.Testi
 import com.jovaleo.dohike.core.Zona
-import org.mapsforge.core.graphics.Cap
-import org.mapsforge.core.graphics.Join
-import org.mapsforge.core.graphics.Paint
-import org.mapsforge.core.graphics.Style
-import org.mapsforge.core.model.LatLong
-import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.view.MapView
-import org.mapsforge.map.layer.Layer
 import org.mapsforge.map.layer.overlay.Polyline
 import java.io.File
 import java.io.IOException
@@ -59,6 +53,7 @@ class PianificaPercorso(
     private val indietro: GestoIndietro,
     private val scopri: (Punto) -> Unit,
     private val file: () -> FileGpx,
+    private val immagine: () -> ImmaginePercorso,
 ) {
     private val testata: View = pannello.findViewById(R.id.testata)
     private val maniglia: View = pannello.findViewById(R.id.maniglia)
@@ -76,18 +71,22 @@ class PianificaPercorso(
     private val profilo: ProfiloView = pannello.findViewById(R.id.profilo)
     private val esporta: View = pannello.findViewById(R.id.esporta)
     private val cancella: View = pannello.findViewById(R.id.cancella)
-    private val togliUltimo: View = activity.findViewById(R.id.pulsante_indietro)
+    private val condividi: View = pannello.findViewById(R.id.condividi)
+    private val annulla: View = activity.findViewById(R.id.pulsante_indietro)
+    private val ripeti: View = activity.findViewById(R.id.pulsante_avanti)
     private val rigaMeteo: TextView = pannello.findViewById(R.id.meteo)
     private val azione: Button = pannello.findViewById(R.id.azione)
 
-    private val bordo = linea(R.color.bordo_percorso, 9f)
-    private val tracciato = linea(R.color.percorso, 5f)
-
     /** I punti scelti, che vanno sopra le linee. */
-    val segni = StratoTappe(activity, alTocco = ::toccato, tenendoPremuto = ::aggiungi)
+    val segni: StratoTappe = StratoTappe(activity, ::toccato, ::aggiungi) { trascina.comincia(it) }
+
+    private val trascina: TrascinaTappe = TrascinaTappe(mappa, segni) { quale, dove ->
+        cambia(Scelta(itinerario.sposta(quale, dove)))
+        scopri(dove)
+    }
 
     /** La linea del percorso, da mettere sopra la mappa in quest'ordine. */
-    val linee: List<Layer> = listOf(bordo, tracciato)
+    val linee: List<Polyline> = lineePercorso(activity)
 
     // I dati si riscaricano: non devono finire nella copia di sicurezza di Android.
     private val archivio = ArchivioZone(File(activity.noBackupFilesDir, "zone"))
@@ -103,7 +102,11 @@ class PianificaPercorso(
 
     private val limite = DifficoltaSac.MASSIMA_DI_PARTENZA.name
 
-    private var itinerario = Itinerario()
+    /** Che cosa c'è sulla mappa: i punti scelti oppure un percorso preso da un file. */
+    private data class Scelta(val itinerario: Itinerario = Itinerario(), val importato: Percorso? = null)
+
+    private val storia = Cronologia(Scelta())
+    private val itinerario get() = storia.attuale.itinerario
 
     private var consiglio: Toast? = null
 
@@ -133,7 +136,9 @@ class PianificaPercorso(
         }
 
     init {
-        togliUltimo.setOnClickListener { togliUltimo() }
+        annulla.setOnClickListener { chiediSeInUscita(R.string.annullare_cambiamento) { storia.annulla() } }
+        ripeti.setOnClickListener { chiediSeInUscita(R.string.rimettere_cambiamento) { storia.ripeti() } }
+        condividi.setOnClickListener { daEsportare?.let(::condividi) }
         esporta.setOnClickListener { daEsportare?.let(::esporta) }
         ascoltaDita()
         cancella.setOnClickListener { cancella() }
@@ -150,7 +155,13 @@ class PianificaPercorso(
             return
         }
         val tappe = ricordo.tappe
-        if (tappe.isNotEmpty()) cambia(Itinerario(tappe)) else ricordo.percorso?.let(::mostraImportato)
+        if (tappe.isNotEmpty()) {
+            // Così la freccia indietro toglie i punti uno alla volta anche dopo aver riaperto l'app.
+            Itinerario(tappe).passi.forEach { storia.cambia(Scelta(it)) }
+            applica()
+        } else {
+            ricordo.percorso?.let(::mostraImportato)
+        }
     }
 
     /** Durante l'uscita segna sul profilo dove si è arrivati. */
@@ -170,12 +181,11 @@ class PianificaPercorso(
     }
 
     /**
-     * Camminando un tocco involontario non deve cambiare il percorso, e un percorso importato non si
-     * ritrova con un altro tocco: in questi casi bisogna tenere premuto.
+     * Camminando un tocco involontario non deve cambiare il percorso, e nemmeno sostituire quello preso
+     * da un file: in questi casi bisogna tenere premuto.
      */
     private fun toccato(punto: Punto) {
-        val importato = itinerario.tappe.isEmpty() && daEsportare != null
-        if (!importato && Registrazione.traccia == null) {
+        if (storia.attuale.importato == null && Registrazione.traccia == null) {
             aggiungi(punto)
             return
         }
@@ -183,23 +193,26 @@ class PianificaPercorso(
         consiglio = Toast.makeText(activity, R.string.tieni_premuto, Toast.LENGTH_SHORT).also { it.show() }
     }
 
-    /** Un giro di pochi punti si rifà subito; per il resto si chiede conferma. */
+    /** Per sbaglio si rimedia con la freccia indietro: si chiede conferma solo camminando. */
     private fun cancella() {
-        val siRifaSubito = itinerario.tappe.size in 1..2 && Registrazione.traccia == null
-        if (siRifaSubito) cambia(Itinerario()) else chiedi(R.string.cancellare_percorso, R.string.cancella) { cambia(Itinerario()) }
+        if (Registrazione.traccia == null) cambia(Scelta())
+        else chiedi(R.string.cancellare_percorso, R.string.cancella, R.string.annulla) { cambia(Scelta()) }
     }
 
-    private fun togliUltimo() {
-        val senza = itinerario.senzaUltimo()
-        if (Registrazione.traccia == null) cambia(senza) else chiedi(R.string.togliere_ultimo, R.string.togli) { cambia(senza) }
+    private fun chiediSeInUscita(domanda: Int, passo: () -> Unit) {
+        val fai = {
+            passo()
+            applica()
+        }
+        if (Registrazione.traccia == null) fai() else chiedi(domanda, R.string.si, R.string.no, fai)
     }
 
-    private fun chiedi(domanda: Int, conferma: Int, azione: () -> Unit) {
+    private fun chiedi(domanda: Int, conferma: Int, rinuncia: Int, azione: () -> Unit) {
         finestra?.dismiss()
         finestra = AlertDialog.Builder(activity)
             .setMessage(domanda)
             .setPositiveButton(conferma) { _, _ -> azione() }
-            .setNegativeButton(R.string.annulla, null)
+            .setNegativeButton(rinuncia, null)
             .show()
     }
 
@@ -216,17 +229,12 @@ class PianificaPercorso(
 
     /** Prosegue il percorso fino a questo punto, come se lo si toccasse sulla mappa. */
     fun aggiungi(punto: Punto) {
-        cambia(itinerario.aggiungi(punto))
+        cambia(Scelta(itinerario.aggiungi(punto)))
         scopri(punto)
     }
 
     /** Mostra un percorso già fatto, per esempio letto da un file. Toccando la mappa se ne comincia un altro. */
-    fun mostraImportato(percorso: Percorso) {
-        cambia(Itinerario())
-        pannello.visibility = View.VISIBLE
-        togliUltimo.visibility = View.GONE
-        mostra(percorso, emptyList())
-    }
+    fun mostraImportato(percorso: Percorso) = cambia(Scelta(importato = percorso))
 
     fun chiudi() {
         richiesta++
@@ -292,8 +300,14 @@ class PianificaPercorso(
         testata.setOnTouchListener { _, evento -> gesti.onTouchEvent(evento) }
     }
 
-    private fun cambia(nuovo: Itinerario) {
-        itinerario = nuovo
+    private fun cambia(nuova: Scelta) {
+        storia.cambia(nuova)
+        applica()
+    }
+
+    /** Mostra la scelta attuale e, se ci sono i punti, ne calcola il percorso. */
+    private fun applica() {
+        val (nuovo, importato) = storia.attuale
         richiesta++
         motore.interrompi()
         segni.mostra(nuovo.tappe)
@@ -301,10 +315,14 @@ class PianificaPercorso(
         disegna(null)
         Registrazione.percorso = null
         ricorda { ricorda(nuovo.tappe) }
-        togliUltimo.visibility = if (nuovo.tappe.isEmpty()) View.GONE else View.VISIBLE
-        pannello.visibility = if (nuovo.tappe.isEmpty()) View.GONE else View.VISIBLE
+        annulla.visibility = if (storia.puoAnnullare) View.VISIBLE else View.GONE
+        ripeti.visibility = if (storia.puoRipetere) View.VISIBLE else View.GONE
+        pannello.visibility = if (nuovo.tappe.isEmpty() && importato == null) View.GONE else View.VISIBLE
 
-        if (!nuovo.completo) {
+        if (importato != null) {
+            fermaScaricamento()
+            mostra(importato, emptyList())
+        } else if (!nuovo.completo) {
             fermaScaricamento()
             scrivi(activity.getString(if (Registrazione.traccia == null) R.string.tocca_arrivo else R.string.tieni_premuto_arrivo))
         } else if (scaricamento == null) {
@@ -344,6 +362,7 @@ class PianificaPercorso(
         daEsportare = percorso
         ricorda { ricorda(percorso) }
         esporta.visibility = View.VISIBLE
+        condividi.visibility = View.VISIBLE
         mostraNumeri(percorso)
         if (percorso.senzaDifficoltaM >= MINIMO_DA_SEGNALARE_M) {
             avviso.text = activity.getString(
@@ -401,6 +420,12 @@ class PianificaPercorso(
     private fun esporta(percorso: Percorso) {
         val nome = activity.getString(R.string.nome_percorso, Testi.distanza(percorso.distanzaM)).replace('\u00A0', ' ')
         file().esporta(nome, Gpx.scrivi(nome, percorso))
+    }
+
+    /** Un percorso preso da un file non ha punti scelti: si segnano partenza e arrivo. */
+    private fun condividi(percorso: Percorso) {
+        val segni = itinerario.tappe.ifEmpty { listOf(percorso.punti.first().punto, percorso.punti.last().punto) }
+        immagine().condividi(percorso, segni)
     }
 
     private fun mostraNumeri(percorso: Percorso) {
@@ -517,6 +542,7 @@ class PianificaPercorso(
         avviso.visibility = View.GONE
         rigaMeteo.visibility = View.GONE
         esporta.visibility = View.GONE
+        condividi.visibility = View.GONE
         difficoltaIgnota = null
         maltempo = null
         daEsportare = null
@@ -528,22 +554,12 @@ class PianificaPercorso(
     }
 
     private fun disegna(percorso: Percorso?) {
-        val punti = percorso?.punti.orEmpty().map { LatLong(it.punto.latitudine, it.punto.longitudine) }
-        for (linea in listOf(bordo, tracciato)) {
+        val punti = percorso?.punti.orEmpty().map { it.punto.suMappa() }
+        for (linea in linee) {
             linea.clear()
             linea.addPoints(punti)
         }
         mappa.layerManager.redrawLayers()
-    }
-
-    private fun linea(colore: Int, larghezzaDp: Float): Polyline {
-        val pennello: Paint = AndroidGraphicFactory.INSTANCE.createPaint()
-        pennello.setColor(activity.getColor(colore))
-        pennello.setStyle(Style.STROKE)
-        pennello.setStrokeWidth(larghezzaDp * activity.resources.displayMetrics.density)
-        pennello.setStrokeCap(Cap.ROUND)
-        pennello.setStrokeJoin(Join.ROUND)
-        return Polyline(pennello, AndroidGraphicFactory.INSTANCE)
     }
 
     /** Fa un lavoro lungo e ne riporta l'esito, se intanto non è arrivata un'altra richiesta. */
@@ -556,9 +572,9 @@ class PianificaPercorso(
         }
     }
 
-    private companion object {
-        val ORA: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
-        const val LONTANO_M = 250.0
+    companion object {
+        private val ORA: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
+        private const val LONTANO_M = 250.0
 
         /** Sotto i 5 metri la distanza si scriverebbe "0 m". */
         const val MINIMO_DA_SEGNALARE_M = 5.0

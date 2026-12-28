@@ -12,5 +12,9 @@ data class Itinerario(val tappe: List<Punto> = emptyList()) {
 
     fun aggiungi(punto: Punto) = Itinerario(tappe + punto)
 
-    fun senzaUltimo() = Itinerario(tappe.dropLast(1))
+    /** Mette altrove il punto numero [quale], contando da zero. L'ordine non cambia. */
+    fun sposta(quale: Int, dove: Punto) = Itinerario(tappe.mapIndexed { i, tappa -> if (i == quale) dove else tappa })
+
+    /** Come si è arrivati a questi punti, aggiungendone uno alla volta. */
+    val passi: List<Itinerario> get() = tappe.indices.map { Itinerario(tappe.take(it + 1)) }
 }
