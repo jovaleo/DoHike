@@ -17,17 +17,24 @@ data class Zona(val nome: String)
  */
 class ArchivioZone(
     private val cartella: File,
-    private val indirizzo: String = "https://brouter.de/brouter/segments4/",
+    private val server: String = "https://brouter.de/brouter/segments4/",
+    private val attesaMs: Long = 3_000,
 ) {
     /** Le zone che servono per collegare questi punti e che non sono ancora sul telefono. */
     fun mancanti(punti: List<Punto>): List<Zona> = necessarie(punti).filterNot { file(it).exists() }
 
     /** Quanto pesa la zona sul server, in byte. */
     fun dimensione(zona: Zona): Long {
-        val collegamento = apri(zona)
+        val collegamento = URL(indirizzo(zona)).openConnection() as HttpURLConnection
         try {
             collegamento.requestMethod = "HEAD"
-            controlla(collegamento, zona)
+            collegamento.connectTimeout = 15_000
+            collegamento.readTimeout = 30_000
+            collegamento.setRequestProperty("User-Agent", "DoHike (app personale per Android)")
+            // Senza, Android può chiedere la risposta compressa e la dimensione non torna.
+            collegamento.setRequestProperty("Accept-Encoding", "identity")
+            val risposta = collegamento.responseCode
+            if (risposta != HttpURLConnection.HTTP_OK) throw IOException("${zona.nome}: il server risponde $risposta")
             return collegamento.contentLengthLong
         } finally {
             collegamento.disconnect()
@@ -35,19 +42,17 @@ class ArchivioZone(
     }
 
     /**
-     * Scarica la zona. Il file compare solo quando è completo: se qualcosa va storto non resta nulla.
+     * Scarica la zona, riprendendo da dove era se la rete cade. Il file compare solo quando è completo:
+     * se qualcosa va storto non resta nulla.
      *
      * @param avanzamento riceve i byte scaricati finora; se risponde falso lo scaricamento si ferma
      */
     fun scarica(zona: Zona, avanzamento: (Long) -> Boolean) {
         cartella.mkdirs()
         val parziale = File(cartella, "${zona.nome}.parziale")
-        val collegamento = apri(zona)
+        var scaricati = 0L
         try {
-            controlla(collegamento, zona)
-            val attesi = collegamento.contentLengthLong
-            var scaricati = 0L
-            collegamento.inputStream.use { arrivo ->
+            FlussoConRipresa(indirizzo(zona), attesaMs = attesaMs, continua = { avanzamento(scaricati) }).use { arrivo ->
                 parziale.outputStream().use { uscita ->
                     val pezzo = ByteArray(64 * 1024)
                     while (true) {
@@ -59,30 +64,15 @@ class ArchivioZone(
                     }
                 }
             }
-            if (attesi >= 0 && scaricati != attesi) throw IOException("Scaricamento incompleto: $scaricati di $attesi")
             if (!parziale.renameTo(file(zona))) throw IOException("Non riesco a salvare ${zona.nome}")
         } finally {
-            collegamento.disconnect()
             parziale.delete()
         }
     }
 
     private fun file(zona: Zona) = File(cartella, "${zona.nome}.rd5")
 
-    private fun apri(zona: Zona): HttpURLConnection {
-        val collegamento = URL("$indirizzo${zona.nome}.rd5").openConnection() as HttpURLConnection
-        collegamento.connectTimeout = 15_000
-        collegamento.readTimeout = 30_000
-        collegamento.setRequestProperty("User-Agent", "DoHike (app personale per Android)")
-        // Senza, Android può comprimere la risposta e la dimensione non torna.
-        collegamento.setRequestProperty("Accept-Encoding", "identity")
-        return collegamento
-    }
-
-    private fun controlla(collegamento: HttpURLConnection, zona: Zona) {
-        val risposta = collegamento.responseCode
-        if (risposta != HttpURLConnection.HTTP_OK) throw IOException("${zona.nome}: il server risponde $risposta")
-    }
+    private fun indirizzo(zona: Zona) = "$server${zona.nome}.rd5"
 
     companion object {
         private const val LATO = 5

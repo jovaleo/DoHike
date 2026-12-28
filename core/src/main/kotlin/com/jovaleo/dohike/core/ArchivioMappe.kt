@@ -53,13 +53,16 @@ class ArchivioMappe(
 
         val parziale = File(cartella, "${mappa.file}.parziale")
         try {
-            FlussoConRipresa("$server/mapsV5/europe/${mappa.file}.zip").use { arrivo ->
+            var scaricati = 0L
+            val file = "$server/mapsV5/europe/${mappa.file}.zip"
+            FlussoConRipresa(file, continua = { avanzamento(scaricati) }).use { arrivo ->
                 val zip = ZipInputStream(arrivo.buffered(PEZZO))
                 generateSequence { zip.nextEntry }.firstOrNull { it.name.endsWith(".map") }
                     ?: throw IOException("Nel file scaricato non c'è la mappa")
                 parziale.outputStream().use { uscita ->
                     copia(zip, uscita) {
-                        if (!avanzamento(arrivo.letti)) throw InterruptedIOException("Scaricamento annullato")
+                        scaricati = arrivo.letti
+                        if (!avanzamento(scaricati)) throw InterruptedIOException("Scaricamento annullato")
                     }
                 }
             }

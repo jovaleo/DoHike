@@ -36,7 +36,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 
 ## Calcolo del percorso
 
-- **Motore:** BRouter (licenza MIT), dentro l'app. Calcola sul telefono, senza rete, con i dati scaricati prima per zona. L'app li chiede la prima volta che servono: un quadrato di 5 gradi, circa 80 MB per la Toscana.
+- **Motore:** BRouter (licenza MIT), dentro l'app. Calcola sul telefono, senza rete, con i dati scaricati prima per zona. L'app li chiede la prima volta che servono: un quadrato di 5 gradi, circa 80 MB per la Toscana. Se la rete cade, lo scaricamento riprende da dove era.
 - **Regole:** il profilo `hiking-mountain`, che preferisce i percorsi segnati e scarta i sentieri oltre una difficoltà massima (scala SAC, da T1 a T6): di partenza T2, che lascia fuori i sentieri per escursionisti esperti (EE) e i tratti con corde o catene. Le ferrate sono sempre vietate, qualunque sia il limite.
 - **Difficoltà non indicata:** i sentieri di cui OpenStreetMap non dice la difficoltà restano ammessi, ma l'app avvisa con quanti chilometri sono. Strade, strade forestali, piste ciclabili, marciapiedi e vialetti non contano, a meno che il fondo o altre indicazioni dicano che sono sentieri. Accanto ai numeri del percorso compare il grado più alto tra quelli indicati.
 - **Correzioni:** un punto intermedio obbliga il percorso a passare di lì. Un punto si mette toccando la mappa o tenendo premuto. I punti si percorrono nell'ordine in cui si toccano: il primo è la partenza, l'ultimo l'arrivo, quelli in mezzo sono i punti intermedi. Sulla mappa sono numerati, con il numero di lato per non coprire il punto. Una freccia indietro sulla mappa toglie l'ultimo.
