@@ -14,6 +14,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
 
     private class Quota(val distanzaM: Double, val quotaM: Double)
 
+    private var percorso: Percorso? = null
     private var quote: List<Quota> = emptyList()
 
     private val linea = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -34,6 +35,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
 
     /** Con meno di due quote non c'è nulla da disegnare: lo nasconde chi lo usa. */
     fun mostra(percorso: Percorso?) {
+        this.percorso = percorso
         quote = percorso?.punti.orEmpty().mapNotNull { p -> p.quotaM?.let { Quota(p.distanzaM, it) } }
         if (quote.isNotEmpty()) {
             contentDescription = context.getString(
@@ -89,11 +91,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         canvas.drawPath(contorno, linea)
 
         doveSono?.let { fatti ->
-            val dopo = quote.indexOfFirst { it.distanzaM >= fatti }.let { if (it < 0) quote.lastIndex else it }
-            val prima = maxOf(dopo - 1, 0)
-            val lungo = quote[dopo].distanzaM - quote[prima].distanzaM
-            val parte = if (lungo <= 0) 0.0 else ((fatti - quote[prima].distanzaM) / lungo).coerceIn(0.0, 1.0)
-            val quota = quote[prima].quotaM + (quote[dopo].quotaM - quote[prima].quotaM) * parte
+            val quota = percorso?.quotaA(fatti) ?: return@let
             val posto = x(Quota(fatti, quota))
             canvas.drawCircle(posto, y(quota), dp(6.5f), bordoQui)
             canvas.drawCircle(posto, y(quota), dp(5f), qui)

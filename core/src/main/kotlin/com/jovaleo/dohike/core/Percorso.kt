@@ -19,6 +19,16 @@ data class Percorso(
     /** Falso se le quote non si conoscono, come in certi file GPX: allora il tempo vale solo in piano. */
     val conQuote: Boolean get() = punti.count { it.quotaM != null } >= 2
 
+    /** La quota a tanti metri dalla partenza, se si conosce. */
+    fun quotaA(metri: Double): Double? {
+        val dopo = punti.indexOfFirst { it.distanzaM >= metri }.let { if (it < 0) punti.lastIndex else it }
+        val b = punti[dopo]
+        val a = punti[maxOf(dopo - 1, 0)]
+        val tratto = b.distanzaM - a.distanzaM
+        if (a.quotaM == null || b.quotaM == null || tratto <= 0) return b.quotaM
+        return a.quotaM + (b.quotaM - a.quotaM) * ((metri - a.distanzaM) / tratto).coerceIn(0.0, 1.0)
+    }
+
     /** Tempo di cammino, senza le soste. */
     val tempo: Duration = StimaTempi().calcola(distanzaM / 1000, salitaM, discesaM)
 

@@ -1,8 +1,6 @@
 package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -28,7 +26,16 @@ class TracciaTest {
         )
         assertEquals(610.0, traccia.distanzaM, 1.0)
         assertEquals(30.minutes, traccia.durata)
-        assertEquals(10.minutes, traccia.inCammino)
+        assertEquals(10.0, traccia.inCammino.inWholeSeconds / 60.0, 0.5)
+    }
+
+    @Test
+    fun `una salita ripida fatta piano non e una sosta`() {
+        // 300 metri di salita in un'ora e mezza, su una pendenza del 50%.
+        val salita = List(41) { punto(it * 15.0, 1000 + it * 7.5, it * 135) }
+        assertEquals(90.minutes, Traccia(salita).inCammino)
+        val ripartita = salita.map { it.copy(ora = it.ora + if (it.quotaM!! > 1150) 40 * 60_000 else 0) }
+        assertEquals(90.0, Traccia(ripartita).inCammino.inWholeSeconds / 60.0, 1.0)
     }
 
     @Test
@@ -52,17 +59,5 @@ class TracciaTest {
         val traccia = Traccia(quote.mapIndexed { i, q -> punto(i * 50.0, q, i * 60) })
         assertEquals(110.0, traccia.salitaM, 0.1)
         assertEquals(70.0, traccia.discesaM, 0.1)
-    }
-
-    @Test
-    fun `il filtro scarta posizioni imprecise, ferme o impossibili`() {
-        val qui = punto(0.0, null, 0)
-        assertTrue(FiltroGps.daTenere(null, qui, 10f))
-        assertFalse(FiltroGps.daTenere(null, qui, 80f))
-        assertTrue(FiltroGps.daTenere(qui, punto(12.0, null, 10), 10f))
-        assertFalse(FiltroGps.daTenere(qui, punto(3.0, null, 10), 5f))
-        assertFalse(FiltroGps.daTenere(qui, punto(12.0, null, 10), 30f))
-        assertFalse(FiltroGps.daTenere(qui, punto(500.0, null, 10), 10f))
-        assertFalse(FiltroGps.daTenere(qui, punto(12.0, null, 0), 10f))
     }
 }

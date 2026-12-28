@@ -45,10 +45,12 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 ## Registrazione dell'uscita
 
 - **Durante:** un pulsante comincia, un riquadro in alto mostra strada, tempo in cammino, salita e discesa. Continua a schermo spento, con una notifica sempre visibile come chiede Android, che dice strada, tempo e quanto manca. Se Android ferma la registrazione, un avviso invita a riprenderla. Ogni punto si salva subito: se l'app si chiude, alla riapertura l'uscita riprende.
-- **Con un percorso sulla mappa:** il riquadro dice quanta strada e quanta salita mancano, a che ora si arriva e se è dopo il tramonto, calcolato sul telefono senza rete. Sul profilo un punto segna dove si è. Dice anche quando si è lontani dal percorso o il GPS è spento o senza segnale.
+- **Con un percorso sulla mappa:** il riquadro dice quanta strada e quanta salita mancano, a che ora si arriva e se è dopo il tramonto, calcolato sul telefono senza rete. Nelle andate e ritorno e negli anelli lo stesso posto si incontra due volte: l'app capisce qual è dalla strada fatta fin lì. Sul profilo un punto segna dove si è. Dice anche quando si è lontani dal percorso o il GPS è spento o senza segnale.
 - **Tocchi involontari:** mentre si registra, o con un percorso importato, un tocco non cambia il percorso: bisogna tenere premuto. Cancellarlo o togliere un punto chiede conferma.
 - **Percorso conservato:** il percorso sulla mappa resta anche se si chiude l'app, e alla riapertura si riprende da lì.
-- **Pulizia del segnale:** si scartano le posizioni imprecise, da fermi o impossibili a piedi. Le soste non contano nel tempo in cammino. I dislivelli sotto gli 8 metri non contano, perché la quota del GPS balla.
+- **Pulizia del segnale:** si scartano le posizioni imprecise, da fermi o impossibili a piedi. Che si è fermi lo dice la velocità misurata dal satellite.
+- **Tempo in cammino:** le soste non contano. Su una salita ripida si va piano quasi come da fermi, quindi una sosta si riconosce perché tra due punti è passato più di 2,5 volte il tempo che serve su quella pendenza, e almeno un minuto.
+- **Salita e discesa:** in altezza il GPS sbaglia di 5-15 metri, e a sommare gli errori una passeggiata in piano diventerebbe una montagna. Quando si è sul percorso si usa quindi la quota dei sentieri; altrove quella del GPS, che cambia solo oltre il suo errore. I dislivelli sotto gli 8 metri non contano, né qui né nei percorsi calcolati.
 - **Foto:** durante l'uscita un pulsante apre la fotocamera. La foto finisce nella galleria e sulla mappa compare dove si era; toccandola si apre. Serve Android 10 o successivo.
 - **Archivio:** un file GPX per uscita, nella memoria dell'app. Si riguarda sulla mappa o si elimina.
 

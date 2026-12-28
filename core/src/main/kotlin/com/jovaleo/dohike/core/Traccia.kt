@@ -2,6 +2,7 @@ package com.jovaleo.dohike.core
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /** Dove si era a una certa ora, in millisecondi dal 1970. */
 data class PuntoTraccia(val punto: Punto, val quotaM: Double?, val ora: Long)
@@ -25,22 +26,34 @@ data class Traccia(val punti: List<PuntoTraccia> = emptyList(), val foto: List<F
     val durata: Duration
         get() = if (punti.isEmpty()) Duration.ZERO else (punti.last().ora - punti.first().ora).milliseconds
 
-    /** Il tempo passato a camminare, senza le soste. */
+    /**
+     * Il tempo passato a camminare, senza le soste.
+     *
+     * Su una salita ripida si va piano quasi come da fermi, quindi non basta guardare la velocità: se
+     * tra due punti è passato molto più tempo di quello che serve su quella pendenza, in mezzo c'è
+     * stata una sosta, e si conta solo il tempo che serve.
+     */
     val inCammino: Duration by lazy {
         punti.zipWithNext { a, b ->
-            val millisecondi = b.ora - a.ora
-            val velocita = a.punto.distanzaDa(b.punto) / maxOf(millisecondi / 1000.0, 1.0)
-            if (millisecondi <= SOSTA_MS || velocita >= PASSO_MINIMO) millisecondi else 0
-        }.sum().milliseconds
+            val passato = (b.ora - a.ora).milliseconds
+            val dislivello = (b.quotaM ?: 0.0) - (a.quotaM ?: b.quotaM ?: 0.0)
+            val serve = StimaTempi().calcola(
+                a.punto.distanzaDa(b.punto) / 1000,
+                salitaM = dislivello.coerceAtLeast(0.0),
+                discesaM = (-dislivello).coerceAtLeast(0.0),
+            )
+            if (passato <= maxOf(PAUSA, serve * PASSO_LENTO)) passato else serve
+        }.fold(Duration.ZERO, Duration::plus)
     }
 
     private val dislivelli: Pair<Double, Double> by lazy { dislivelli(punti.mapNotNull { it.quotaM }) }
 
     private companion object {
-        const val SOSTA_MS = 60_000L
+        /** Fermarsi per meno di così a riprendere fiato fa parte del cammino. */
+        val PAUSA = 1.minutes
 
-        /** In metri al secondo: più piano di così, per più di un minuto, è una sosta. */
-        const val PASSO_MINIMO = 0.2
+        /** Quante volte più del tempo previsto si può metterci restando in cammino. */
+        const val PASSO_LENTO = 2.5
     }
 }
 
@@ -73,22 +86,4 @@ internal fun dislivelli(quote: List<Double>): Pair<Double, Double> {
     if (saliva == true) salita += massima - minima
     if (saliva == false) discesa += massima - minima
     return salita to discesa
-}
-
-/** Sceglie quali posizioni del GPS tenere: da fermi il segnale vaga e allungherebbe la strada. */
-object FiltroGps {
-    private const val PRECISIONE_MINIMA_M = 35f
-    private const val PASSO_M = 6.0
-
-    /** In metri al secondo: a piedi non si va più veloci, quindi è un errore del GPS. */
-    private const val VELOCITA_MASSIMA = 8.0
-
-    fun daTenere(ultimo: PuntoTraccia?, nuovo: PuntoTraccia, precisioneM: Float): Boolean {
-        if (precisioneM > PRECISIONE_MINIMA_M) return false
-        if (ultimo == null) return true
-        val secondi = (nuovo.ora - ultimo.ora) / 1000.0
-        if (secondi <= 0) return false
-        val metri = ultimo.punto.distanzaDa(nuovo.punto)
-        return metri >= maxOf(PASSO_M, precisioneM * 0.6) && metri / secondi <= VELOCITA_MASSIMA
-    }
 }

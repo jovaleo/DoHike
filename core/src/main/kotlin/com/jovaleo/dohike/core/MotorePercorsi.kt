@@ -7,7 +7,6 @@ import btools.router.RoutingContext
 import btools.router.RoutingEngine
 import java.io.File
 import java.io.IOException
-import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -101,13 +100,13 @@ class MotorePercorsi(
             )
         }
         val tratti = tratti(traccia)
-        val salita = traccia.ascend.toDouble()
+        // BRouter conta in un altro modo: così il conto è lo stesso anche per la strada che manca e per quella fatta.
+        val (salita, discesa) = dislivelli(punti.mapNotNull { it.quotaM })
         return Percorso(
             punti = punti,
             distanzaM = traccia.distance.toDouble(),
             salitaM = salita,
-            // plainAscend è la differenza di quota tra arrivo e partenza.
-            discesaM = max(0.0, salita - traccia.plainAscend),
+            discesaM = discesa,
             senzaDifficoltaM = tratti.filter { it.etichette.senzaDifficolta }.sumOf { it.lunghezzaM }.toDouble(),
             difficolta = tratti.mapNotNull { it.etichette.difficolta }.maxOrNull(),
         )
