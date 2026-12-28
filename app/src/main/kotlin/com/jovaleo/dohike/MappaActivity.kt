@@ -220,8 +220,8 @@ class MappaActivity : Activity(), LocationListener {
             immaginiSalvate,
             mappa.model.mapViewPosition,
             fonte,
-            AndroidGraphicFactory.INSTANCE,
-        ).also { it.cacheTimeToLive = UN_MESE }
+            ImmaginiIntere,
+        ).also { it.cacheTimeToLive = DURATA_IMMAGINI }
     }
 
     private fun creaSegnoPosizione(): MyLocationOverlay {
@@ -477,7 +477,6 @@ class MappaActivity : Activity(), LocationListener {
         const val APP_GOOGLE_MAPS = "com.google.android.apps.maps"
         const val SEGUI = "segui"
         const val LATO = "lato-immagini"
-        const val UN_MESE = 30L * 24 * 60 * 60 * 1000
         const val DIECI_SECONDI = 10_000L
         const val VENTI_SECONDI = 20_000_000_000L // in nanosecondi, come le ore del GPS
     }
