@@ -15,7 +15,7 @@ Due punti fermi:
 
 I sentieri vengono da OpenStreetMap, dove li inseriscono i volontari e il CAI.
 
-- **Oggi, con la rete:** la mappa topografica di OpenTopoMap, con curve di livello, e sopra i percorsi segnati di Waymarked Trails. Le immagini già viste restano sul telefono per un mese.
+- **Oggi, con la rete:** la mappa topografica di OpenTopoMap, con curve di livello, e sopra i percorsi segnati di Waymarked Trails. Le immagini già viste restano sul telefono; dopo un mese, se c'è la rete, si riscaricano. Quelle arrivate a metà si buttano e si richiedono.
 - **Google Maps, con la rete:** un pulsante apre la vista satellite nel punto che si sta guardando, per vedere cosa c'è intorno. Se c'è un percorso si può anche mandare a Google Maps i suoi punti, al massimo 9 oltre a partenza e arrivo, con un tracciato a piedi che ricalcola Google, oppure farsi portare in auto alla partenza. Dentro DoHike le immagini di Google non si usano.
 - **Ricerca dei posti, con la rete:** si scrive il nome di una cima, una foce o un paese e lo si sceglie dall'elenco, prima quelli vicini. La mappa si sposta lì, uno spillo segna il punto e il posto si può aggiungere al percorso. Usa Nominatim, il servizio di OpenStreetMap: una ricerca alla volta, solo quando la si chiede.
 - **Senza rete:** un file per zona da scaricare una volta, disegnato dal telefono con Mapsforge. Sono le mappe di OpenAndroMaps, con curve di livello ogni 10 metri, disegnate con il tema Elevate per l'escursionismo (licenza CC BY-NC-ND 4.0). Le zone sono due: Italia Nord, fino a 43° di latitudine, che comprende quasi tutta la Toscana, e Italia Sud. Un pulsante passa dalla mappa online a quella salvata.

@@ -1,6 +1,5 @@
 package com.jovaleo.dohike
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.view.View
 import org.mapsforge.core.graphics.Canvas
@@ -9,11 +8,8 @@ import org.mapsforge.core.model.Point
 import org.mapsforge.core.model.Rotation
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.input.TouchGestureHandler
-import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView
 import org.mapsforge.map.layer.Layer
-import org.mapsforge.map.layer.cache.TileCache
-import kotlin.math.sqrt
 
 /** Lascia girare la mappa con due dita; la bussola compare quando il nord non è più in alto e ce lo riporta. */
 class Rotazione(private val mappa: MapView, private val bussola: View) {
@@ -39,22 +35,6 @@ class Rotazione(private val mappa: MapView, private val bussola: View) {
         bussola.visibility = if (Rotation.noRotation(rotazione)) View.GONE else View.VISIBLE
     }
 }
-
-/**
- * La memoria per le immagini di uno strato, abbastanza grande anche per la mappa girata.
- *
- * Mapsforge la misura sulla mappa dritta, ma di traverso il riquadro da coprire ha i lati più lunghi
- * fino a √2 volte: le immagini di troppo resterebbero grigie, perché risultano già scaricate.
- */
-fun MapView.memoriaImmagini(contesto: Context, nome: String, conserva: Boolean): TileCache =
-    AndroidUtil.createTileCache(
-        contesto,
-        nome,
-        model.displayModel.tileSize,
-        1f,
-        model.frameBufferModel.overdrawFactor * sqrt(2.0),
-        conserva,
-    )
 
 /**
  * Lo strato sotto a tutti gli altri: fa disegnare le immagini della mappa grandi come sono.
