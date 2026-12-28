@@ -18,6 +18,7 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.Log
+import com.jovaleo.dohike.core.Altimetro
 import com.jovaleo.dohike.core.ArchivioUscite
 import com.jovaleo.dohike.core.Avanzamento
 import com.jovaleo.dohike.core.FiltroGps
@@ -43,6 +44,8 @@ class Registrazione : Service(), LocationListener {
 
     private lateinit var archivio: ArchivioUscite
     private lateinit var gps: LocationManager
+    private val filtro = FiltroGps()
+    private val altimetro = Altimetro()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -121,10 +124,15 @@ class Registrazione : Service(), LocationListener {
         alSegnale()
         val nuovo = PuntoTraccia(
             Punto(location.latitude, location.longitude),
-            if (location.hasAltitude()) location.altitude else null,
+            altimetro.aggiorna(
+                gpsM = if (location.hasAltitude()) location.altitude else null,
+                erroreM = (if (location.hasVerticalAccuracy()) location.verticalAccuracyMeters else location.accuracy * 1.5f).toDouble(),
+                sentieroM = quotaSulPercorso(),
+            ),
             location.time,
         )
-        if (!FiltroGps.daTenere(finora.punti.lastOrNull(), nuovo, location.accuracy)) return
+        val velocita = if (location.hasSpeed()) location.speed else null
+        if (!filtro.daTenere(finora.punti.lastOrNull(), nuovo, location.accuracy, velocita)) return
         try {
             archivio.aggiungi(nuovo)
         } catch (e: IOException) {
@@ -134,6 +142,10 @@ class Registrazione : Service(), LocationListener {
         aggiorna(adesso)
         getSystemService(NotificationManager::class.java).notify(NOTIFICA, notifica(adesso))
     }
+
+    /** La quota del percorso, se ci si è proprio sopra. */
+    private fun quotaSulPercorso(): Double? =
+        situazione?.takeIf { it.lontanoM <= SOPRA_IL_PERCORSO_M }?.let { percorso?.quotaA(it.fattiM) }
 
     private fun controllaPercorso(location: Location) {
         val notifiche = getSystemService(NotificationManager::class.java)
@@ -203,6 +215,7 @@ class Registrazione : Service(), LocationListener {
         private const val CANALE_AVVISI = "fuori-percorso"
         private const val NOTIFICA = 1
         private const val PRECISIONE_UTILE_M = 50f
+        private const val SOPRA_IL_PERCORSO_M = 25.0
         private const val NOTIFICA_FUORI = 2
         private const val NOTIFICA_FERMA = 3
 
