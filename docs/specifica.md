@@ -4,7 +4,7 @@
 
 ## Obiettivo
 
-Un'app Android personale per camminare sui sentieri, al posto di Outdooractive. La funzione centrale: si tocca sulla mappa un punto di partenza e uno di arrivo, e il percorso passa dai sentieri invece che in linea retta.
+Un'app Android personale per camminare sui sentieri. La funzione centrale: si tocca sulla mappa un punto di partenza e uno di arrivo, e il percorso passa dai sentieri invece che in linea retta.
 
 Due punti fermi:
 
