@@ -31,6 +31,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 
 - **In alto:** la barra di ricerca, con accanto l'elenco delle uscite. Mentre si registra o si riguarda un'uscita, al suo posto c'è il riquadro con i numeri.
 - **Pulsanti:** sulla mappa restano solo quelli che servono spesso: in basso a sinistra il menu e le frecce per annullare e rimettere un cambiamento, che compaiono quando servono, a destra la propria posizione e, se la mappa è girata, la bussola. Il menu apre registrazione, mappe e Google Maps e, quando la barra in alto non c'è, la ricerca. Tenendo premuto un pulsante compare che cosa fa.
+- **Colori:** i riquadri (pannello, numeri dell'uscita, menu e finestre) seguono il tema del telefono: bianchi con quello chiaro, neri con quello scuro, che su molti schermi consuma meno batteria. Mappa, barra di ricerca, pulsanti e immagine da condividere restano chiari. Se il tema cambia mentre si scarica qualcosa, i riquadri lo seguono alla fine.
 - **Tasto indietro:** chiude prima i dettagli del percorso o l'uscita che si riguarda, e solo dopo esce dall'app.
 - **Spazio:** la posizione, i posti cercati e i percorsi si centrano nella parte di mappa che barra e pannello lasciano libera. Se il pannello copre il punto appena toccato, la mappa si sposta.
 - **Primo avvio:** si accetta l'avvertenza, che dice che l'app può sbagliare e che ognuno la usa a proprio rischio e pericolo; chi non accetta esce. Poi un messaggio spiega come si sceglie un percorso.

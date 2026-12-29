@@ -135,6 +135,8 @@ class PianificaPercorso(
             pannello.keepScreenOn = valore != null
         }
 
+    val staScaricando get() = scaricamento != null
+
     init {
         annulla.setOnClickListener { chiediSeInUscita(R.string.annullare_cambiamento) { storia.annulla() } }
         ripeti.setOnClickListener { chiediSeInUscita(R.string.rimettere_cambiamento) { storia.ripeti() } }

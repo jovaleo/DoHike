@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Con il tema scuro del telefono i riquadri sono neri: su molti schermi consumano meno.
+     Mappa, barra di ricerca e pulsanti restano chiari: i loro colori non vanno messi qui. -->
+<resources>
+    <color name="riquadro">#000000</color>
+    <color name="testo_pannello">#F5FFFFFF</color>
+    <color name="testo_secondario">#B8FFFFFF</color>
+    <color name="accento">#8FD6AE</color>
+    <color name="avviso">#FFB27A</color>
+    <color name="presa">#80FFFFFF</color>
+    <color name="profilo">#D9A6E8</color>
+    <color name="sotto_profilo">#66B45CD0</color>
+    <!-- I segni della legenda sono quelli della mappa, che è chiara: sul nero non si vedrebbero. -->
+    <color name="fondo_segno">#F0F2E2</color>
+</resources>

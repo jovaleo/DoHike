@@ -4,6 +4,6 @@
     <size
         android:width="36dp"
         android:height="4dp" />
-    <solid android:color="#42000000" />
+    <solid android:color="@color/presa" />
     <corners android:radius="2dp" />
 </shape>

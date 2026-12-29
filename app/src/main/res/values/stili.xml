@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- La mappa passa sotto le barre di sistema, che diventano trasparenti. -->
-    <style name="Tema.DoHike" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">@color/verde</item>
-        <item name="android:colorAccent">@color/verde</item>
+    <!-- Chiaro o scuro, come il telefono: vedi values-night. -->
+    <style name="Base" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Finestra" parent="android:ThemeOverlay.Material.Dialog.Alert" />
+    <style name="Menu" parent="android:Widget.Material.Light.PopupMenu" />
+
+    <!-- La mappa passa sotto le barre di sistema, che diventano trasparenti. È chiara anche con il tema scuro. -->
+    <style name="Tema.DoHike" parent="Base">
+        <item name="android:colorPrimary">@color/accento</item>
+        <item name="android:colorAccent">@color/accento</item>
+        <item name="android:alertDialogTheme">@style/Finestra</item>
+        <item name="android:popupMenuStyle">@style/Menu</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>

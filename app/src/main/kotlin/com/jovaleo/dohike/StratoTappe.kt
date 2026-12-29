@@ -58,7 +58,7 @@ class StratoTappe(
     @Volatile
     private var inMano: InMano? = null
     private val alone: Paint = AndroidGraphicFactory.INSTANCE.createPaint().apply {
-        setColor(context.getColor(R.color.sotto_profilo))
+        setColor(context.getColor(R.color.alone_tappa))
         setStyle(Style.FILL)
     }
 

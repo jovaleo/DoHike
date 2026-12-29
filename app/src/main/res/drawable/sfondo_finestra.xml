@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo per il tema scuro. Il margine è quello delle finestre di Android. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/sfondo_menu"
+    android:inset="16dp" />

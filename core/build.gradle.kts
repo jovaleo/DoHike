@@ -22,9 +22,9 @@ dependencies {
     testImplementation("org.mapsforge:mapsforge-map-awt:0.25.0")
 }
 
-// I test controllano che sulla mappa niente si confonda con le linee dell'app.
+// I test controllano che sulla mappa niente si confonda con le linee dell'app e che nei riquadri si legga tutto.
 tasks.test {
-    inputs.file("../app/src/main/res/values/colori.xml")
+    inputs.files("../app/src/main/res/values/colori.xml", "../app/src/main/res/values-night/colori.xml")
 }
 
 // L'app mostra anche la sua licenza e quella di BRouter: si prendono da dove stanno, senza farne una copia.

@@ -1,22 +1,39 @@
 package com.jovaleo.dohike.core
 
+import java.awt.Color
 import java.io.File
 import kotlin.math.cbrt
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** I colori delle linee che l'app disegna sulla mappa, letti da dove li prende l'app. */
-internal object ColoriApp {
+/** I colori dell'app con il tema chiaro o con quello scuro, letti da dove li prende l'app. */
+internal enum class ColoriApp(vararg cartelle: String) {
+    CHIARI("values"),
+    SCURI("values", "values-night"),
+    ;
 
-    private val colori = File("../app/src/main/res/values/colori.xml").readText()
+    private val valori = cartelle.map(::leggi).reduce { prima, poi -> prima + poi }
 
-    val percorso = colore("percorso")
-    val stradaFatta = colore("blu_posizione")
+    /** Le linee che l'app disegna sulla mappa. */
+    val linee get() = listOf(get("percorso"), get("blu_posizione"))
 
-    private fun colore(nome: String): Int {
-        val trovato = requireNotNull(Regex("""<color name="$nome">#([0-9A-F]{6})</color>""").find(colori)) { "Manca $nome" }
-        return (0xFF000000 or trovato.groupValues[1].toLong(16)).toInt()
+    operator fun get(nome: String): Int {
+        val valore = requireNotNull(valori[nome]) { "Manca $nome" }
+        if (valore.startsWith("@color/")) return get(valore.removePrefix("@color/"))
+        return valore.removePrefix("#").padStart(8, 'F').toLong(16).toInt()
     }
+
+    private fun leggi(cartella: String): Map<String, String> =
+        Regex("""<color name="(\w+)">([^<]+)</color>""")
+            .findAll(File("../app/src/main/res/$cartella/colori.xml").readText())
+            .associate { it.groupValues[1] to it.groupValues[2] }
+}
+
+/** Che colore si vede mettendone uno, anche un po' trasparente, sopra un altro. */
+internal fun sopra(colore: Int, fondo: Int): Int {
+    val copre = colore ushr 24
+    fun canale(posto: Int) = ((colore shr posto and 0xFF) * copre + (fondo shr posto and 0xFF) * (255 - copre)) / 255
+    return Color(canale(16), canale(8), canale(0)).rgb
 }
 
 /** Quanto due colori sembrano diversi all'occhio (CIE 1976): sotto 30 due linee si possono scambiare. */

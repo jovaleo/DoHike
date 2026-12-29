@@ -3,12 +3,16 @@ package com.jovaleo.dohike
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.util.Log
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -176,7 +180,7 @@ class ImmaginePercorso(
     }
 
     private fun numeri(percorso: Percorso, larghezza: Int, fonti: Int): Bitmap {
-        val vista = activity.layoutInflater.inflate(R.layout.immagine_percorso, FrameLayout(activity), false)
+        val vista = LayoutInflater.from(inChiaro()).inflate(R.layout.immagine_percorso, FrameLayout(activity), false)
         fun scrivi(dove: Int, testo: String) = vista.findViewById<TextView>(dove).run {
             text = testo
             visibility = if (testo.isEmpty()) View.GONE else View.VISIBLE
@@ -212,6 +216,13 @@ class ImmaginePercorso(
         vista.draw(Canvas(immagine))
         immagine.density = Bitmap.DENSITY_NONE
         return immagine
+    }
+
+    /** I colori del tema chiaro: l'immagine ha il fondo bianco anche se il telefono usa quello scuro. */
+    private fun inChiaro(): Context {
+        val chiaro = Configuration(activity.resources.configuration)
+        chiaro.uiMode = chiaro.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_NO
+        return ContextThemeWrapper(activity.createConfigurationContext(chiaro), R.style.Tema_DoHike)
     }
 
     // Invio

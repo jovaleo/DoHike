@@ -35,6 +35,8 @@ class Mappe(
     private var finestra: AlertDialog? = null
     private var scaricamento: AtomicBoolean? = null
 
+    val staScaricando get() = scaricamento != null
+
     /** Si aprono dallo stesso elenco delle mappe. */
     val noteLegali = NoteLegali(activity, memoria)
 

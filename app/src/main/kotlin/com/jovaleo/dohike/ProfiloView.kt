@@ -21,7 +21,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         style = Paint.Style.STROKE
         strokeWidth = dp(2f)
         strokeJoin = Paint.Join.ROUND
-        color = context.getColor(R.color.percorso)
+        color = context.getColor(R.color.profilo)
     }
     private val sotto = Paint().apply { color = context.getColor(R.color.sotto_profilo) }
     private val scritte = Paint(Paint.ANTI_ALIAS_FLAG).apply {
