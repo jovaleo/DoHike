@@ -183,7 +183,7 @@ class MappaActivity : Activity(), LocationListener {
         mappa.model.mapViewPosition.mapPosition = doveGuardavo()
 
         strati = listOf(
-            creaStrato("base", FontiMappa.base),
+            creaStrato("base", FontiMappa.base).also { it.alpha = FontiMappa.OPACITA_BASE },
             creaStrato("sentieri", FontiMappa.sentieriSegnati),
         )
         segnoPosizione = creaSegnoPosizione()

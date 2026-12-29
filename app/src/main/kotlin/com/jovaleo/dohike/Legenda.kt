@@ -65,12 +65,11 @@ class Legenda(private val activity: Activity) {
     }
 
     private fun LinearLayout.mappaOnline() {
-        titolo(R.string.legenda_cai)
+        titolo(R.string.legenda_segnati)
         voce(Linea(ROSSO_CAI, 3f), R.string.legenda_cai_t)
         voce(Linea(ROSSO_CAI, 3f, 14f, 3f), R.string.legenda_cai_e)
         voce(Linea(ROSSO_CAI, 3f, 6f, 3f), R.string.legenda_cai_ee)
         voce(Linea(ROSSO_CAI, 3f, 0f, 5f, tonda = true), R.string.legenda_cai_eea)
-        nota(R.string.legenda_altri_colori)
 
         titolo(R.string.legenda_strade)
         voce(Linea(Color.BLACK, 3f, 0f, 5f, tonda = true), R.string.legenda_sentiero)

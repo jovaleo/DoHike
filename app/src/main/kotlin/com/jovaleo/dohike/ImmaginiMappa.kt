@@ -1,8 +1,13 @@
 package com.jovaleo.dohike
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import com.jovaleo.dohike.core.immagineIntera
+import com.jovaleo.dohike.core.sentieriRossi
 import org.mapsforge.core.graphics.CorruptedInputStreamException
 import org.mapsforge.core.graphics.GraphicFactory
 import org.mapsforge.core.graphics.TileBitmap
@@ -67,6 +72,8 @@ private class MemoriaImmagini(
  *
  * Quando la rete cade a metà, o l'app si chiude mentre ne salva una, Android disegna lo stesso quello che
  * c'è e lascia nero il resto. Un'immagine così resterebbe sulla mappa anche con la rete tornata.
+ *
+ * I sentieri segnati, le uniche immagini trasparenti, diventano tutti rossi.
  */
 object ImmaginiIntere : GraphicFactory by AndroidGraphicFactory.INSTANCE {
 
@@ -74,8 +81,24 @@ object ImmaginiIntere : GraphicFactory by AndroidGraphicFactory.INSTANCE {
         val file = inputStream.readBytes()
         if (!immagineIntera(file)) throw aMeta()
         val immagine = AndroidGraphicFactory.INSTANCE.createTileBitmap(file.inputStream(), tileSize, isTransparent)
-        if (!isTransparent && finisceNera(immagine)) throw aMeta()
+        if (isTransparent) return rossa(immagine, tileSize)
+        if (finisceNera(immagine)) throw aMeta()
         return immagine
+    }
+
+    /** Passano di qui anche le immagini salvate dalle versioni di prima, con i colori originali. */
+    private fun rossa(immagine: TileBitmap, lato: Int): TileBitmap {
+        val disegno = AndroidGraphicFactory.getBitmap(immagine)
+        val punti = IntArray(disegno.width * disegno.height)
+        disegno.getPixels(punti, 0, disegno.width, 0, 0, disegno.width, disegno.height)
+        if (!sentieriRossi(punti)) return immagine
+
+        // Quella letta dal file di solito non si può modificare: si ridisegna su una nuova, già grande come serve.
+        val rosso = Bitmap.createBitmap(punti, disegno.width, disegno.height, Bitmap.Config.ARGB_8888)
+        val nuova = createTileBitmap(lato, true)
+        Canvas(AndroidGraphicFactory.getBitmap(nuova))
+            .drawBitmap(rosso, null, Rect(0, 0, lato, lato), Paint(Paint.FILTER_BITMAP_FLAG))
+        return nuova
     }
 
     /** Le versioni di prima salvavano anche le immagini arrivate a metà: il file è intero, ma sotto è nero. */

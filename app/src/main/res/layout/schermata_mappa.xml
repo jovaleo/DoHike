@@ -142,7 +142,7 @@
                 android:paddingVertical="2dp"
                 android:text="@string/fonti_mappa"
                 android:textColor="@color/testo_fonti"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
 
             <!-- Spariscono quando il pannello del percorso è aperto e lascia poco posto. -->
             <FrameLayout

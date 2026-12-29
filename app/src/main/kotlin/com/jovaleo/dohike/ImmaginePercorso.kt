@@ -107,6 +107,8 @@ class ImmaginePercorso(
         tela.drawColor(android.graphics.Color.WHITE)
         tela.save()
         tela.clipRect(0, 0, vista.larghezza, vista.altezza)
+        // Il fondo dello schermo: la mappa online è schiarita, e lo lascia intravedere.
+        tela.drawColor(schermo.backgroundColor)
         for (strato in fonte.strati) disegnaQuadrati(tela, vista, strato, fonte.insieme, annullato)
         disegnaStrati(tela, vista, percorso, segni)
         tela.restore()
@@ -117,18 +119,18 @@ class ImmaginePercorso(
     private fun disegnaQuadrati(
         tela: Canvas,
         vista: Inquadratura,
-        strato: (Tile) -> org.mapsforge.core.graphics.TileBitmap?,
+        strato: StratoImmagini,
         insieme: Int,
         annullato: () -> Boolean,
     ) {
-        val pennello = Paint(Paint.FILTER_BITMAP_FLAG)
+        val pennello = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (strato.opacita * 255).toInt() }
         val mani = Executors.newFixedThreadPool(insieme)
         try {
             val lavori = vista.righe.flatMap { riga -> vista.colonne.map { colonna -> Tile(colonna, riga, vista.zoom.toByte(), schermo.tileSize) } }
                 .map { quadrato ->
                     mani.submit(Callable {
                         if (annullato()) throw IOException("Annullato")
-                        val disegno = strato(quadrato) ?: return@Callable
+                        val disegno = strato.quadrato(quadrato) ?: return@Callable
                         val x = quadrato.tileX * vista.lato - vista.sinistra
                         val y = quadrato.tileY * vista.lato - vista.alto
                         synchronized(tela) {
