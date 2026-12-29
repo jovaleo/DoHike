@@ -19,8 +19,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.caverock.androidsvg.SVG
+import com.jovaleo.dohike.core.PuntoLinea
 import com.jovaleo.dohike.core.ROSSO_ITINERARI
 import com.jovaleo.dohike.core.StileMappa
+import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 
 /**
  * Spiega i segni dell'app e quelli della mappa che si sta usando.
@@ -58,7 +60,7 @@ class Legenda(private val activity: Activity) {
         voce(immagine(R.drawable.segno_cercato), R.string.legenda_cercato)
 
         titolo(R.string.legenda_impianti)
-        voce(Linea(activity.getColor(R.color.impianti), 3f), R.string.legenda_fune)
+        voce(Linea(activity.getColor(R.color.impianti), 3f, freccia = true), R.string.legenda_fune)
         voce(immagine(R.drawable.segno_funivia), R.string.legenda_funivia)
         voce(immagine(R.drawable.segno_ovovia), R.string.legenda_ovovia)
         voce(immagine(R.drawable.segno_seggiovia), R.string.legenda_seggiovia)
@@ -176,6 +178,7 @@ class Legenda(private val activity: Activity) {
         vararg tratti: Float,
         tonda: Boolean = false,
         private val doppia: Boolean = false,
+        private val freccia: Boolean = false,
     ) : Drawable() {
 
         private val pennello = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -198,6 +201,10 @@ class Legenda(private val activity: Activity) {
                     lineTo(bounds.right - MARGINE * densita, mezzo + scarto)
                 }
                 canvas.drawPath(linea, pennello)
+            }
+            if (freccia) {
+                val dove = PuntoLinea(bounds.exactCenterX().toDouble(), mezzo.toDouble(), versoX = 1.0, versoY = 0.0)
+                FrecciaImpianto(activity).disegna(AndroidGraphicFactory.createGraphicContext(canvas), dove)
             }
         }
 

@@ -188,7 +188,7 @@
     <string name="legenda_strada_sterrata">Carrareccia sterrata</string>
     <string name="legenda_simboli">Simboli</string>
     <string name="legenda_impianti">Impianti</string>
-    <string name="legenda_fune">Linea dell\'impianto: da vicino compare il nome</string>
+    <string name="legenda_fune">Linea dell\'impianto: la freccia dice da che parte sale. Da vicino compare il nome</string>
     <string name="legenda_funivia">Funivia</string>
     <string name="legenda_ovovia">Ovovia</string>
     <string name="legenda_seggiovia">Seggiovia</string>

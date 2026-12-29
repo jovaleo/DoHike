@@ -4,8 +4,18 @@ import java.io.IOException
 
 enum class TipoImpianto { FUNIVIA, OVOVIA, SEGGIOVIA }
 
-/** Un impianto a fune che porta persone. Il nome è vuoto se OpenStreetMap non lo dice. */
-data class Impianto(val tipo: TipoImpianto, val nome: String, val punti: List<Punto>) {
+/**
+ * Un impianto a fune che porta persone. Il nome è vuoto se OpenStreetMap non lo dice.
+ *
+ * @param punti dalla stazione bassa a quella alta
+ * @param versoCerto falso se è quasi in piano, o se le fonti non sono d'accordo su quale stazione è la più alta
+ */
+data class Impianto(
+    val tipo: TipoImpianto,
+    val nome: String,
+    val punti: List<Punto>,
+    val versoCerto: Boolean = true,
+) {
 
     private val sud = punti.minOf { it.latitudine }
     private val nord = punti.maxOf { it.latitudine }
@@ -26,13 +36,15 @@ object Impianti {
         return file.bufferedReader().useLines { righe -> righe.map(::impianto).toList() }
     }
 
-    /** Tipo, nome e punti, separati da tabulazioni. */
+    /** Tipo, nome e punti, separati da tabulazioni. In fondo c'è «?» se non è certo da che parte sale. */
     private fun impianto(riga: String): Impianto {
-        val (tipo, nome, punti) = riga.split('\t')
+        val parti = riga.split('\t')
+        val (tipo, nome, punti) = parti
         return Impianto(
             TipoImpianto.valueOf(tipo.uppercase()),
             nome,
             punti.split(' ').map { Punto(it.substringBefore(',').toDouble(), it.substringAfter(',').toDouble()) },
+            versoCerto = parti.last() != "?",
         )
     }
 }
