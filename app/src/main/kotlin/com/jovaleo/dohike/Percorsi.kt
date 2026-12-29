@@ -25,8 +25,10 @@ class Percorsi(private val activity: Activity, private val pianifica: PianificaP
 
     /** Chiede come chiamare il percorso che si vede, e lo salva. */
     fun salva() {
-        val (tappe, percorso) = pianifica.attuale ?: return avvisa(R.string.niente_da_salvare)
-        chiediNome(activity.nomeDi(percorso)) { nome, sovrascrivi -> archivio.salva(nome, tappe, percorso, sovrascrivi) }
+        val (itinerario, percorso) = pianifica.attuale ?: return avvisa(R.string.niente_da_salvare)
+        chiediNome(activity.nomeDi(percorso)) { nome, sovrascrivi ->
+            archivio.salva(nome, itinerario, percorso, sovrascrivi)
+        }
     }
 
     /** @param archivia lo scrive con il nome scelto; falso se quel nome c'è già e non si è detto di sovrascriverlo */

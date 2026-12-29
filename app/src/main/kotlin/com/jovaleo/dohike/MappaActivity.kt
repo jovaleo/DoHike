@@ -300,13 +300,14 @@ class MappaActivity : Activity(), LocationListener {
             else LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
 
         val larghezza =
-            if (diLato) resources.getDimensionPixelSize(R.dimen.pannello_di_lato) else MATCH_PARENT
+            if (diLato) resources.getDimensionPixelSize(R.dimen.pannello_di_lato)
+            else (configurazione.screenWidthDp * resources.displayMetrics.density).toInt() - 2 * margine
         findViewById<View>(R.id.pannello).layoutParams =
-            LinearLayout.LayoutParams(larghezza, WRAP_CONTENT).apply {
+            LinearLayout.LayoutParams(if (diLato) larghezza else MATCH_PARENT, WRAP_CONTENT).apply {
                 gravity = Gravity.BOTTOM
                 setMargins(margine, 0, margine, margine)
             }
-        pianifica.disponi(affiancati = !diLato && configurazione.screenWidthDp / configurazione.fontScale >= 340)
+        pianifica.disponi(larghezza)
 
         // In orizzontale l'altezza è poca: con la bussola i pulsanti a destra possono arrivare accanto ai numeri dell'uscita.
         val inAlto = findViewById<View>(R.id.in_alto)

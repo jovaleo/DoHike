@@ -68,6 +68,52 @@ class MotorePercorsiTest {
     }
 
     @Test
+    fun `invertendo i punti la strada e la stessa`() {
+        val pania = listOf(levigliani, stazzema, foceDiValli)
+        for (tappe in listOf(listOf(levigliani, foceDiValli), listOf(stazzema, fornovolasco), pania)) {
+            val su = motore.calcola(Itinerario(tappe))
+            val giu = motore.calcola(Itinerario(tappe).inverti())
+            assertEquals(su.distanzaM, giu.distanzaM, 1.0)
+            assertStessaStrada(su.punti, giu.punti)
+        }
+    }
+
+    @Test
+    fun `il ritorno per la stessa strada e quello che troverebbe il motore`() {
+        val andata = Itinerario(listOf(levigliani, stazzema, foceDiValli))
+        val tutto = motore.calcola(andata.conRitorno())
+        val cercato = motore.calcola(andata.conRitorno().passaggi)
+        assertEquals(2 * motore.calcola(andata).distanzaM, tutto.distanzaM, 0.0)
+        assertEquals(cercato.distanzaM, tutto.distanzaM, 1.0)
+        assertEquals(cercato.salitaM, tutto.salitaM, 5.0)
+        assertStessaStrada(cercato.punti, tutto.punti)
+        assertEquals(cercato.metriPerGrado.keys, tutto.metriPerGrado.keys)
+        for ((grado, metri) in cercato.metriPerGrado) assertEquals(metri, tutto.metriPerGrado.getValue(grado), 5.0)
+    }
+
+    @Test
+    fun `al ritorno si puo passare da un'altra parte`() {
+        val andata = Itinerario(listOf(levigliani, foceDiValli))
+        val rifugio = Punto(44.03047, 10.30376)
+        val giro = motore.calcola(andata.conRitorno().aggiungi(rifugio))
+        val salita = motore.calcola(andata)
+        // Fino alla meta non cambia niente.
+        assertStessaStrada(salita.punti, giro.punti.filter { it.distanzaM <= salita.distanzaM })
+        assertTrue(giro.punti.filter { it.distanzaM > salita.distanzaM }.any { it.punto.distanzaDa(rifugio) < 50 })
+        assertTrue(giro.punti.last().punto.distanzaDa(levigliani) < 50)
+        assertTrue(giro.chiuso)
+        assertFalse(salita.chiuso)
+    }
+
+    /** Ogni punto di una linea sta sull'altra, a meno degli arrotondamenti. */
+    private fun assertStessaStrada(una: List<PuntoPercorso>, altra: List<PuntoPercorso>) {
+        for ((linea, confronto) in listOf(una to altra, altra to una)) {
+            val tratti = confronto.zipWithNext { a, b -> Tratto(a.punto, b.punto) }
+            for (p in linea) assertTrue("${p.punto}", tratti.minOf { it.piuVicino(p.punto).lontanoM } < 1)
+        }
+    }
+
+    @Test
     fun `di partenza evita i tratti oltre T2 anche se allunga`() {
         val tappe = listOf(fornovolasco, foceDiValli)
         val normale = motore.calcola(tappe)

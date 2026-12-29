@@ -1,6 +1,7 @@
 package com.jovaleo.dohike
 
 import android.content.Context
+import com.jovaleo.dohike.core.Itinerario
 import com.jovaleo.dohike.core.Punto
 import com.jovaleo.dohike.core.Scarto
 import com.jovaleo.dohike.core.tappaToccata
@@ -50,7 +51,7 @@ class StratoTappe(
 
     // La mappa si disegna fuori dalla schermata principale.
     @Volatile
-    private var tappe: List<Punto> = emptyList()
+    private var itinerario = Itinerario()
 
     /** Il punto che si sta trascinando, con il posto dove è arrivato se si è già mosso. */
     private class InMano(val quale: Int, val dove: Punto?)
@@ -76,9 +77,9 @@ class StratoTappe(
             requestRedraw()
         }
 
-    fun mostra(nuove: List<Punto>) {
+    fun mostra(nuovo: Itinerario) {
         inMano = null
-        tappe = nuove
+        itinerario = nuovo
         requestRedraw()
     }
 
@@ -102,7 +103,8 @@ class StratoTappe(
         )
         disegnata = Disegnata(zoomLevel, rotation)
         val presa = inMano
-        val daDisegnare = tappe.mapIndexed { i, tappa -> dove(presa?.takeIf { it.quale == i }?.dove ?: tappa) }
+        val spostato = presa?.dove?.let { itinerario.sposta(presa.quale, it) } ?: itinerario
+        val daDisegnare = spostato.tappe.map(::dove)
         presa?.let { daDisegnare.getOrNull(it.quale) }?.let { p ->
             canvas.drawCircle(p.x.toInt(), p.y.toInt(), (ALONE_DP * densita).toInt(), alone)
         }
@@ -152,7 +154,7 @@ class StratoTappe(
         val y = MercatorProjection.latitudeToPixelY(dito.latitude, mappa)
         // I tondi restano dritti anche se la mappa è girata: le distanze si guardano sullo schermo.
         val giro = Rotation(ora.rotazione.degrees, 0f, 0f)
-        val scarti = tappe.map {
+        val scarti = itinerario.tappe.map {
             val scarto = giro.rotate(
                 MercatorProjection.longitudeToPixelX(it.longitudine, mappa) - x,
                 MercatorProjection.latitudeToPixelY(it.latitudine, mappa) - y,

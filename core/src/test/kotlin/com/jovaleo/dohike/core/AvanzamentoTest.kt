@@ -46,6 +46,34 @@ class AvanzamentoTest {
     }
 
     @Test
+    fun `in cima si puo invertire, o aggiungere il ritorno`() {
+        val salita = percorso(List(61) { Punto(44.0 + it * 0.0004, 10.0) }, quota = { 500.0 + it * 5 })
+        for (nuovo in listOf(salita.inverti(), salita.conRitorno())) {
+            // Come fa la registrazione quando il percorso cambia: ripassa la strada già fatta.
+            val avanzamento = Avanzamento(nuovo)
+            val inCima = salita.punti.map { avanzamento.aggiorna(it.punto) }.last()
+            assertEquals(salita.distanzaM, inCima.mancaM, 1.0)
+            assertEquals(0.0, inCima.mancaSalitaM, 0.0)
+            assertFalse(inCima.arrivato)
+            val tornando = salita.punti.reversed().map { avanzamento.aggiorna(it.punto) }
+            assertEquals(salita.distanzaM / 2, tornando[30].mancaM, 1.0)
+            assertTrue(tornando.last().arrivato)
+        }
+    }
+
+    @Test
+    fun `si puo tornare indietro anche prima della cima`() {
+        val salita = percorso(List(61) { Punto(44.0 + it * 0.0004, 10.0) }, quota = { 500.0 + it * 5 })
+        for (dove in listOf(5, 30, 55)) {
+            val avanzamento = Avanzamento(salita.inverti())
+            val qui = salita.punti.take(dove + 1).map { avanzamento.aggiorna(it.punto) }.last()
+            assertEquals(salita.punti[dove].distanzaM, qui.mancaM, 1.0)
+            assertFalse(qui.arrivato)
+            assertTrue(salita.punti.take(dove).reversed().map { avanzamento.aggiorna(it.punto) }.last().arrivato)
+        }
+    }
+
+    @Test
     fun `prima di arrivare alla partenza il percorso non e ancora cominciato`() {
         val percorso = percorso(List(101) { Punto(44.0, 10.0 + it * 0.0005) })
         val avanzamento = Avanzamento(percorso)

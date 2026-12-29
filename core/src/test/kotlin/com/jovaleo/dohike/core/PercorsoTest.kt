@@ -1,7 +1,9 @@
 package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PercorsoTest {
@@ -50,6 +52,66 @@ class PercorsoTest {
     @Test
     fun `la stessa tappa due volte di fila sta nello stesso posto`() {
         controlla(listOf(0.0, 4.0, 4.0, 10.0), salita, listOf(su(0), su(4), su(4), su(10)))
+    }
+
+    // Al contrario, e con il ritorno
+
+    /** Sale per 11 punti, prima su strada e poi su sentiero. */
+    private val vario = salita.copy(
+        punti = salita.punti.mapIndexed { i, p -> p.copy(quotaM = 1000.0 + 30 * i) },
+        salitaM = 300.0,
+        discesaM = 20.0,
+        pezzi = listOf(
+            PezzoPercorso(0.0, salita.punti[4].distanzaM, Grado.STRADA),
+            PezzoPercorso(salita.punti[4].distanzaM, salita.punti[7].distanzaM, Grado.IGNOTO),
+            PezzoPercorso(salita.punti[7].distanzaM, salita.distanzaM, Grado.E, segnato = true, cai = "7"),
+        ),
+    )
+
+    private fun Percorso.luoghi(quali: List<PuntoPercorso> = punti) = quali.map { it.punto }
+
+    @Test
+    fun `al contrario salita e discesa si scambiano, e ogni pezzo resta dov'era`() {
+        val giu = vario.inverti()
+        assertEquals(vario.luoghi().reversed(), giu.luoghi())
+        assertEquals(0.0, giu.punti.first().distanzaM, 0.0)
+        assertEquals(vario.distanzaM, giu.punti.last().distanzaM, 0.0)
+        assertEquals(listOf(vario.distanzaM, 20.0, 300.0), listOf(giu.distanzaM, giu.salitaM, giu.discesaM))
+        assertEquals(listOf(Grado.E, Grado.IGNOTO, Grado.STRADA), giu.pezzi.map { it.grado })
+        assertEquals("7", giu.pezzi.first().cai)
+        for ((prima, dopo) in vario.pezzi.reversed().zip(giu.pezzi)) {
+            assertEquals(vario.luoghi(vario.puntiDi(prima)).reversed(), giu.luoghi(giu.puntiDi(dopo)))
+        }
+    }
+
+    @Test
+    fun `con il ritorno si rifa la stessa strada`() {
+        val tutto = vario.conRitorno()
+        assertEquals(vario.luoghi() + vario.luoghi().reversed().drop(1), tutto.luoghi())
+        assertEquals(tutto.punti.sortedBy { it.distanzaM }, tutto.punti)
+        assertEquals(2 * vario.distanzaM, tutto.punti.last().distanzaM, 0.0)
+        assertEquals(listOf(2 * vario.distanzaM, 320.0, 320.0), listOf(tutto.distanzaM, tutto.salitaM, tutto.discesaM))
+        // In cima il pezzo continua: è uno solo.
+        assertEquals(
+            listOf(Grado.STRADA, Grado.IGNOTO, Grado.E, Grado.IGNOTO, Grado.STRADA),
+            tutto.pezzi.map { it.grado },
+        )
+        for ((prima, dopo) in tutto.pezzi.zipWithNext()) assertEquals(prima.aM, dopo.daM, 0.0)
+        assertEquals(tutto.distanzaM, tutto.pezzi.last().aM, 0.0)
+        for (pezzo in tutto.pezzi) {
+            val suoi = tutto.puntiDi(pezzo)
+            assertEquals(pezzo.daM, suoi.first().distanzaM, 0.0)
+            assertEquals(pezzo.aM, suoi.last().distanzaM, 0.0)
+        }
+        controlla(listOf(0.0, 4.0, 10.0, 20.0), tutto, listOf(su(0), su(4), su(10), su(0)))
+    }
+
+    @Test
+    fun `sa se si torna gia alla partenza`() {
+        assertFalse(vario.chiuso)
+        assertTrue(vario.conRitorno().chiuso)
+        // Toccata con il dito, la partenza non è proprio lo stesso punto.
+        assertTrue(percorso(((0..10) + (9 downTo 0)).map { su(it) } + su(0, 0.0005)).chiuso)
     }
 
     // I pezzi

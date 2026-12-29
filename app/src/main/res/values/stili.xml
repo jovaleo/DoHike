@@ -27,4 +27,21 @@
         <item name="android:scaleType">center</item>
         <item name="android:tint">@color/pulsante_posizione</item>
     </style>
+
+    <!-- I comandi accanto ai numeri del percorso. -->
+    <style name="ComandoPercorso" parent="android:Widget.Material.Button.Borderless.Small">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">@drawable/sfondo_comando</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">0dp</item>
+        <item name="android:drawableTint">@color/comando</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/comando</item>
+        <item name="android:textSize">15sp</item>
+    </style>
 </resources>

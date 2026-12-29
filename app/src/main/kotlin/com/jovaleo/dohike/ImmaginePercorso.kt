@@ -20,6 +20,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.Inquadratura
+import com.jovaleo.dohike.core.Itinerario
 import com.jovaleo.dohike.core.Percorso
 import com.jovaleo.dohike.core.Punto
 import com.jovaleo.dohike.core.Testi
@@ -167,7 +168,7 @@ class ImmaginePercorso(
             add(StratoImpianti(activity))
             add(StratoPercorso(activity).also { it.mostra(percorso) })
             add(StratoNomi(activity, nomi))
-            add(StratoTappe(activity, {}, {}, {}).also { it.mostra(segni) })
+            add(StratoTappe(activity, {}, {}, {}).also { it.mostra(Itinerario(segni)) })
         }
         tela.save()
         tela.scale(scala.toFloat(), scala.toFloat())

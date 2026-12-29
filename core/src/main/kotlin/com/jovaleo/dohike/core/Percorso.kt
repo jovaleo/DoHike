@@ -72,6 +72,33 @@ data class Percorso(
     /** Tempo di cammino, senza le soste. */
     val tempo: Duration = StimaTempi().calcola(distanzaM / 1000, salitaM, discesaM)
 
+    /** Vero se finisce più o meno dove comincia: il ritorno c'è già. */
+    val chiuso: Boolean get() = punti.first().punto.distanzaDa(punti.last().punto) <= CHIUSO_M
+
+    /** La stessa strada, dall'arrivo alla partenza. */
+    fun inverti(): Percorso {
+        val fine = punti.last().distanzaM
+        return copy(
+            punti = punti.reversed().map { it.copy(distanzaM = fine - it.distanzaM) },
+            salitaM = discesaM,
+            discesaM = salitaM,
+            pezzi = pezzi.reversed().map { it.copy(daM = fine - it.aM, aM = fine - it.daM) },
+        )
+    }
+
+    /** Fino all'arrivo e poi di nuovo alla partenza, per la stessa strada. */
+    fun conRitorno(): Percorso {
+        val fine = punti.last().distanzaM
+        val indietro = inverti()
+        return Percorso(
+            punti = punti + indietro.punti.drop(1).map { it.copy(distanzaM = fine + it.distanzaM) },
+            distanzaM = 2 * distanzaM,
+            salitaM = salitaM + discesaM,
+            discesaM = salitaM + discesaM,
+            pezzi = (pezzi + indietro.pezzi.map { it.copy(daM = fine + it.daM, aM = fine + it.aM) }).uniti(),
+        )
+    }
+
     /**
      * Quanto è lontana dal percorso la tappa più lontana, in metri.
      * Se si tocca dove non passano sentieri, il percorso si ferma al più vicino.
@@ -122,5 +149,10 @@ data class Percorso(
             ultimo
         }
         return listOf(0.0) + inMezzo + fine
+    }
+
+    private companion object {
+        /** Toccando la partenza per chiudere un giro il dito non è preciso. */
+        const val CHIUSO_M = 100.0
     }
 }

@@ -53,6 +53,9 @@
     <string name="tieni_premuto">Per cambiare il percorso tieni premuto.</string>
     <string name="annullare_cambiamento">Annullare l\'ultimo cambiamento del percorso?</string>
     <string name="rimettere_cambiamento">Rimettere il cambiamento annullato?</string>
+    <string name="invertire_percorso">Invertire il percorso?</string>
+    <string name="aggiungere_ritorno">Aggiungere il ritorno alla partenza?</string>
+    <string name="togliere_ritorno">Togliere il ritorno?</string>
     <string name="si">Sì</string>
     <string name="no">No</string>
     <string name="cancellare_percorso">Cancellare questo percorso?</string>
@@ -147,6 +150,13 @@
     <string name="salita">↑\u00A0%1$s</string>
     <string name="discesa">↓\u00A0%1$s</string>
     <string name="fino_a_difficolta">Difficoltà fino a %1$s</string>
+    <string name="inverti">Inverti</string>
+    <string name="inverti_percorso">Inverti il percorso</string>
+    <string name="ritorno">Ritorno</string>
+    <string name="aggiungi_ritorno">Aggiungi il ritorno alla partenza</string>
+    <string name="togli_ritorno">Togli il ritorno</string>
+    <string name="tocca_ritorno">Tocca la mappa per tornare da un\'altra parte.</string>
+    <string name="tieni_premuto_ritorno">Tieni premuto sulla mappa per tornare da un\'altra parte.</string>
     <string name="fuori_dai_sentieri">Un punto è a %1$s dal sentiero più vicino: quel tratto non è compreso.</string>
     <string name="senza_quote">Nel file mancano le quote: il tempo vale solo in piano.</string>
     <string name="avviso_difficolta">Attenzione: %1$s, dove la linea è chiara. Lì il limite %2$s non è garantito.</string>

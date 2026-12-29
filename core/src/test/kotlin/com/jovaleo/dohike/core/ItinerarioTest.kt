@@ -48,6 +48,102 @@ class ItinerarioTest {
         assertEquals(emptyList<Itinerario>(), Itinerario().passi)
     }
 
+    // Il ritorno
+
+    private val rifugio = Punto(44.05, 10.2)
+    private val sorgente = Punto(44.06, 10.3)
+    private val altrove = Punto(44.02, 10.1)
+    private val salita = Itinerario(listOf(partenza, rifugio, arrivo))
+    private val giro = salita.conRitorno().aggiungi(sorgente).aggiungi(altrove)
+
+    @Test
+    fun `all'inizio si torna per la stessa strada, senza rinumerare i punti`() {
+        val andataERitorno = salita.conRitorno()
+        assertTrue(andataERitorno.stessaStrada)
+        assertEquals(listOf(partenza, rifugio, arrivo, partenza), andataERitorno.tappe)
+        assertEquals(listOf(partenza, rifugio, arrivo, rifugio, partenza), andataERitorno.passaggi)
+        assertEquals(salita, andataERitorno.senzaRitorno())
+        assertEquals(arrivo, andataERitorno.ultimo)
+
+        assertTrue(base.conRitorno().stessaStrada)
+        assertEquals(listOf(partenza, arrivo, partenza), base.conRitorno().tappe)
+        assertFalse(salita.stessaStrada)
+        assertEquals(salita.tappe, salita.passaggi)
+    }
+
+    @Test
+    fun `i punti nuovi dicono da dove si torna, e si finisce sempre alla partenza`() {
+        assertFalse(giro.stessaStrada)
+        assertEquals(listOf(partenza, rifugio, arrivo, sorgente, altrove, partenza), giro.tappe)
+        assertEquals(giro.tappe, giro.passaggi)
+        assertEquals(altrove, giro.ultimo)
+        assertEquals(salita, giro.senzaRitorno())
+    }
+
+    @Test
+    fun `al contrario si parte dall'arrivo`() {
+        assertEquals(listOf(arrivo, rifugio, partenza), salita.inverti().tappe)
+        assertEquals(salita, salita.inverti().inverti())
+    }
+
+    @Test
+    fun `un giro al contrario comincia sempre dalla partenza`() {
+        assertEquals(giro.tappe.reversed(), giro.inverti().tappe)
+        assertEquals(giro, giro.inverti().inverti())
+        // Tolto il ritorno, si arriva alla stessa meta dall'altra parte.
+        assertEquals(listOf(partenza, altrove, sorgente, arrivo), giro.inverti().senzaRitorno().tappe)
+        // Per la stessa strada il contrario è uguale.
+        assertEquals(salita.conRitorno(), salita.conRitorno().inverti())
+    }
+
+    @Test
+    fun `invertito, si puo tornare dritti senza punti in mezzo`() {
+        val dritto = base.conRitorno().aggiungi(sorgente).inverti()
+        assertEquals(listOf(partenza, sorgente, arrivo, partenza), dritto.tappe)
+        assertEquals(dritto.tappe, dritto.passaggi)
+        assertFalse(dritto.stessaStrada)
+        assertEquals(arrivo, dritto.ultimo)
+        assertEquals(listOf(partenza, sorgente, arrivo, altrove, partenza), dritto.aggiungi(altrove).tappe)
+    }
+
+    @Test
+    fun `con il ritorno partenza e arrivo si spostano insieme`() {
+        val nuova = Punto(44.001, 10.001)
+        for (quale in listOf(0, 3)) {
+            val spostato = salita.conRitorno().sposta(quale, nuova)
+            assertEquals(listOf(nuova, rifugio, arrivo, nuova), spostato.tappe)
+            assertTrue(spostato.stessaStrada)
+        }
+        for (quale in listOf(0, 5)) {
+            assertEquals(listOf(nuova, rifugio, arrivo, sorgente, altrove, nuova), giro.sposta(quale, nuova).tappe)
+        }
+    }
+
+    @Test
+    fun `si sposta ogni punto, all'andata e al ritorno`() {
+        val nuovo = Punto(44.055, 10.25)
+        val stessa = salita.conRitorno().sposta(1, nuovo)
+        assertEquals(listOf(partenza, nuovo, arrivo, nuovo, partenza), stessa.passaggi)
+        for (quale in 1..4) {
+            val attese = giro.tappe.mapIndexed { i, tappa -> if (i == quale) nuovo else tappa }
+            assertEquals(attese, giro.sposta(quale, nuovo).tappe)
+        }
+    }
+
+    @Test
+    fun `anche i passi del ritorno si annullano uno alla volta`() {
+        fun passi(quale: Itinerario) = quale.passi.map { it.tappe.size }
+        assertEquals(listOf(1, 2, 3, 4), passi(salita.conRitorno()))
+        // Prima il ritorno per la stessa strada, poi i punti che lo cambiano.
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), passi(giro))
+        assertEquals(salita.conRitorno(), giro.passi[3])
+        val dritto = base.conRitorno().aggiungi(sorgente).inverti()
+        for (uno in listOf(salita, salita.conRitorno(), giro, giro.inverti(), dritto)) {
+            assertEquals(uno, uno.passi.last())
+            assertEquals(uno.passi.distinct(), uno.passi)
+        }
+    }
+
     @Test
     fun `la distanza in linea d'aria torna`() {
         // Un grado di latitudine sono circa 111 km.
