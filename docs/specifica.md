@@ -31,13 +31,14 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 ## Schermata
 
 - **In alto:** niente, per lasciare libera la mappa. Solo mentre si registra o si riguarda un'uscita c'è il riquadro con i numeri.
-- **Pulsanti:** sulla mappa restano solo quelli che servono spesso: in basso a sinistra il menu e le frecce per annullare e rimettere un cambiamento, che compaiono quando servono, a destra la propria posizione e, se la mappa è girata, la bussola. Il menu apre registrazione, ricerca dei posti, uscite salvate, mappe e Google Maps. Tenendo premuto un pulsante compare che cosa fa.
+- **Pulsanti:** sulla mappa restano solo quelli che servono spesso: in basso a sinistra il menu e le frecce per annullare e rimettere un cambiamento, che compaiono quando servono, a destra la propria posizione e, se la mappa è girata, la bussola. Il menu apre registrazione, ricerca dei posti, uscite salvate, mappe, Google Maps e informazioni. Tenendo premuto un pulsante compare che cosa fa.
+- **Fonti della mappa:** la scritta che le dice si vede per sette secondi quando si apre l'app e quando si cambia mappa, poi sparisce e lascia libera la mappa. OpenStreetMap lo permette, purché le fonti si ritrovino facilmente: stanno nel menu, in «Informazioni». Sull'immagine da condividere restano sempre.
 - **Colori:** i riquadri (pannello, numeri dell'uscita, menu e finestre) seguono il tema del telefono: bianchi con quello chiaro, neri con quello scuro, che su molti schermi consuma meno batteria. Mappa, pulsanti e immagine da condividere restano chiari. Se il tema cambia mentre si scarica qualcosa, i riquadri lo seguono alla fine.
 - **Tasto indietro:** chiude prima i dettagli del percorso o l'uscita che si riguarda, e solo dopo esce dall'app.
 - **Spazio:** la posizione, i posti cercati e i percorsi si centrano nella parte di mappa che i riquadri lasciano libera. Se il pannello copre il punto appena toccato, la mappa si sposta.
 - **Primo avvio:** si accetta l'avvertenza, che dice che l'app può sbagliare e che ognuno la usa a proprio rischio e pericolo; chi non accetta esce. Poi un messaggio spiega come si sceglie un percorso.
 - **Versioni nuove di DoHike:** quando si apre l'app o ci si torna, se c'è la rete, l'app guarda se su GitHub è uscita una release più nuova e chiede se scaricarla. Con «Non ora» non lo richiede fino al giorno dopo, a meno che ne esca un'altra. Finito lo scaricamento si apre la finestra di Android che installa la versione nuova sopra quella di prima, e i dati restano; la prima volta bisogna permettere a DoHike di installare app. Per aggiornarla Android chiude l'app, quindi durante un'uscita o un altro scaricamento non lo chiede.
-- **Note legali:** da «Mappe» si rileggono, anche senza rete, l'avvertenza e i testi delle licenze di DoHike e delle parti di cui è fatta.
+- **Informazioni:** dal menu si leggono, anche senza rete, la versione dell'app, da dove vengono mappe e dati, l'avvertenza e i testi delle licenze di DoHike e delle parti di cui è fatta.
 - **Permessi:** si chiedono quando servono. Se la posizione è spenta, o il permesso è stato negato due volte, l'app lo dice e porta alle impostazioni.
 
 ## Calcolo del percorso

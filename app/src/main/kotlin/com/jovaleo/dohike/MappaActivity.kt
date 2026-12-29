@@ -56,6 +56,7 @@ class MappaActivity : Activity(), LocationListener {
     private lateinit var uscite: Uscite
     private lateinit var file: FileGpx
     private lateinit var mappe: Mappe
+    private lateinit var informazioni: Informazioni
     private lateinit var nuovaVersione: NuovaVersione
     private lateinit var immagine: ImmaginePercorso
     private lateinit var rotazione: Rotazione
@@ -126,7 +127,8 @@ class MappaActivity : Activity(), LocationListener {
         spiegaPulsanti(findViewById(R.id.comandi))
         // Se l'app si era chiusa durante un'uscita si torna a seguire chi cammina.
         segui = savedInstanceState?.getBoolean(SEGUI) ?: uscite.inCorso
-        mappe.noteLegali.chiediDiAccettare()
+        informazioni = Informazioni(this, memoria)
+        informazioni.chiediDiAccettare()
     }
 
     override fun onStart() {
@@ -193,6 +195,7 @@ class MappaActivity : Activity(), LocationListener {
         immagine.chiudi()
         cerca.chiudi()
         mappe.chiudi()
+        informazioni.chiudi()
         nuovaVersione.chiudi()
         uscite.chiudi()
         file.chiudi()
@@ -365,6 +368,7 @@ class MappaActivity : Activity(), LocationListener {
                     R.id.menu_uscite -> uscite.mostraElenco()
                     R.id.menu_mappe -> mappe.apri()
                     R.id.menu_google_maps -> scegliGoogleMaps()
+                    R.id.menu_informazioni -> informazioni.apri()
                 }
                 true
             }

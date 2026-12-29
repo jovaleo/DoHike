@@ -93,30 +93,15 @@
                 </LinearLayout>
             </FrameLayout>
 
-            <!-- Le fonti prendono posto per prime: devono vedersi sempre. -->
-            <TextView
-                android:id="@+id/fonti"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentBottom="true"
-                android:layout_marginHorizontal="@dimen/margine"
-                android:layout_marginBottom="@dimen/margine"
-                android:background="@color/sfondo_fonti"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
-                android:text="@string/fonti_mappa"
-                android:textColor="@color/testo_fonti"
-                android:textSize="11sp" />
-
             <!-- Spariscono quando il pannello del percorso è aperto e lascia poco posto. -->
             <FrameLayout
                 android:id="@+id/pulsanti"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_above="@id/fonti"
+                android:layout_alignParentBottom="true"
                 android:clipToPadding="false"
                 android:paddingHorizontal="12dp"
-                android:paddingBottom="6dp">
+                android:paddingBottom="12dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -125,7 +110,7 @@
                     android:clipChildren="false"
                     android:orientation="horizontal">
 
-                    <!-- Apre registrazione, ricerca, uscite salvate, mappe e Google Maps: res/menu/comandi.xml. -->
+                    <!-- Apre registrazione, ricerca, uscite salvate, mappe, Google Maps e informazioni: res/menu/comandi.xml. -->
                     <ImageButton
                         android:id="@+id/pulsante_menu"
                         style="@style/PulsanteTondo"
@@ -176,6 +161,21 @@
                         android:src="@drawable/ic_posizione" />
                 </LinearLayout>
             </FrameLayout>
+
+            <!-- Le fonti della mappa: dopo qualche secondo spariscono, vedi ScrittaFonti. Stanno sopra i pulsanti, che
+                 così non si spostano. -->
+            <TextView
+                android:id="@+id/fonti"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_above="@id/pulsanti"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginBottom="8dp"
+                android:background="@color/sfondo_fonti"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:textColor="@color/testo_fonti"
+                android:textSize="11sp" />
         </RelativeLayout>
 
         <include layout="@layout/pannello_percorso" />

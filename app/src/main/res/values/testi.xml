@@ -160,7 +160,10 @@
     <string name="errore_troppo_lungo">Il percorso è troppo lungo da calcolare: aggiungi un punto intermedio o avvicina l\'arrivo.</string>
     <string name="errore_percorso">Non riesco a calcolare il percorso.</string>
 
-    <string name="note_legali">Note legali</string>
+    <string name="informazioni">Informazioni</string>
+    <string name="nome_e_versione">DoHike %1$s</string>
+    <string name="fonti">Mappe e dati: da dove vengono</string>
+    <string name="testo_fonti">Mappa online: dati © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap e contributori</a>, SRTM; disegno © <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>), con i colori un po\' cambiati.\n\nSentieri segnati sulla mappa online: © <a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/de/">CC BY-SA 3.0 DE</a>), con i colori cambiati.\n\nMappa salvata sul telefono: <a href="https://www.openandromaps.org">OpenAndroMaps</a> (<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>), con dati di OpenStreetMap. Lo stile è di DoHike.\n\nPercorsi e quote: dati di OpenStreetMap preparati da <a href="https://brouter.de">BRouter</a>.\n\nRicerca dei posti: <a href="https://nominatim.org">Nominatim</a>, con dati di OpenStreetMap.\n\nMeteo: <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).\n\nI dati di OpenStreetMap si possono usare con la licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</string>
     <string name="nome_e_licenza">%1$s · %2$s</string>
     <string name="avvertenza">Avvertenza</string>
     <!-- La stessa del README. -->

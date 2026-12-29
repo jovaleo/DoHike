@@ -27,7 +27,7 @@ La chiave di firma non sta nel repository. Servono due segreti (Settings > Secre
 
 ## Licenza
 
-Il codice di DoHike è open source, con licenza [MIT](LICENSE). Le parti di altri tengono la loro: BRouter (MIT), Mapsforge (LGPL 3), AndroidSVG e Kotlin (Apache 2.0), i dati ricavati da OpenStreetMap (ODbL 1.0). Si leggono tutte nell'app, in Mappe > Note legali.
+Il codice di DoHike è open source, con licenza [MIT](LICENSE). Le parti di altri tengono la loro: BRouter (MIT), Mapsforge (LGPL 3), AndroidSVG e Kotlin (Apache 2.0), i dati ricavati da OpenStreetMap (ODbL 1.0). Si leggono tutte nell'app, nel menu, in «Informazioni».
 
 ## Da dove vengono le mappe
 
