@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Con il tema scuro del telefono i riquadri sono neri: su molti schermi consumano meno.
-     Mappa, barra di ricerca e pulsanti restano chiari: i loro colori non vanno messi qui. -->
+     Mappa e pulsanti restano chiari: i loro colori non vanno messi qui. -->
 <resources>
     <color name="riquadro">#000000</color>
     <color name="testo_pannello">#F5FFFFFF</color>

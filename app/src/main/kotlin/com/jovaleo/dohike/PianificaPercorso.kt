@@ -372,7 +372,7 @@ class PianificaPercorso(
             difficoltaIgnota =
                 activity.getString(R.string.senza_difficolta_breve, Testi.distanza(percorso.senzaDifficoltaM))
         }
-        profilo.mostra(percorso)
+        profilo.mostra(percorso, tappe)
         mettiInVista()
         tappe.lastOrNull()?.let(scopri)
         chiediMeteo(percorso)

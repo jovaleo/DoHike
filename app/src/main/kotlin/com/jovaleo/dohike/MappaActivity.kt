@@ -121,7 +121,6 @@ class MappaActivity : Activity(), LocationListener {
         ascoltaSpazio()
         pulsantePosizione.setOnClickListener { mostraDoveSono() }
         cerca = CercaPosto(this, { vista.centro }, ::mostraPosto, pianifica::aggiungi)
-        findViewById<View>(R.id.barra_cerca).setOnClickListener { cerca.apri() }
         nuovaVersione = NuovaVersione(this, memoria) { uscite.inCorso || staScaricando }
         findViewById<View>(R.id.pulsante_menu).setOnClickListener(::apriMenu)
         spiegaPulsanti(findViewById(R.id.comandi))
@@ -303,7 +302,7 @@ class MappaActivity : Activity(), LocationListener {
             }
         pianifica.disponi(affiancati = !diLato && configurazione.screenWidthDp / configurazione.fontScale >= 340)
 
-        // In orizzontale l'altezza è poca: con la bussola i pulsanti a destra possono arrivare accanto alla barra.
+        // In orizzontale l'altezza è poca: con la bussola i pulsanti a destra possono arrivare accanto ai numeri dell'uscita.
         val inAlto = findViewById<View>(R.id.in_alto)
         inAlto.layoutParams = (inAlto.layoutParams as ViewGroup.MarginLayoutParams).apply {
             marginEnd = if (diLato) resources.getDimensionPixelSize(R.dimen.colonna_pulsanti) else 0
@@ -311,7 +310,7 @@ class MappaActivity : Activity(), LocationListener {
     }
 
     /**
-     * La scala sta sotto la barra in alto, che cambia altezza. I pulsanti si nascondono solo se il
+     * La scala sta sotto i numeri dell'uscita, quando ci sono. I pulsanti si nascondono solo se il
      * pannello aperto non lascia abbastanza posto.
      */
     private fun ascoltaSpazio() {
@@ -359,11 +358,11 @@ class MappaActivity : Activity(), LocationListener {
             inflate(R.menu.comandi)
             setForceShowIcon(true)
             menu.findItem(R.id.menu_registra).isVisible = Registrazione.traccia == null
-            menu.findItem(R.id.menu_cerca).isVisible = findViewById<View>(R.id.barra).visibility != View.VISIBLE
             setOnMenuItemClickListener { voce ->
                 when (voce.itemId) {
                     R.id.menu_registra -> uscite.comincia()
                     R.id.menu_cerca -> cerca.apri()
+                    R.id.menu_uscite -> uscite.mostraElenco()
                     R.id.menu_mappe -> mappe.apri()
                     R.id.menu_google_maps -> scegliGoogleMaps()
                 }

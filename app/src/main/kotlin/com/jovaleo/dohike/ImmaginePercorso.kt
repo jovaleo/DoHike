@@ -53,14 +53,14 @@ class ImmaginePercorso(
     private var finestra: AlertDialog? = null
     private var inCorso: AtomicBoolean? = null
 
-    /** @param segni i punti da numerare sulla mappa */
+    /** @param segni i punti da numerare sulla mappa e sul profilo */
     fun condividi(percorso: Percorso, segni: List<Punto>) {
         val annullato = AtomicBoolean()
         inCorso?.set(true)
         inCorso = annullato
         val vista = Inquadratura.intorno(percorso.punti.map { it.punto } + segni)
         val fonte = fonte()
-        val numeri = numeri(percorso, vista.larghezza, fonte.scritta)
+        val numeri = numeri(percorso, segni, vista.larghezza, fonte.scritta)
 
         finestra?.dismiss()
         val attesa = AlertDialog.Builder(activity)
@@ -179,7 +179,7 @@ class ImmaginePercorso(
         tela.restore()
     }
 
-    private fun numeri(percorso: Percorso, larghezza: Int, fonti: Int): Bitmap {
+    private fun numeri(percorso: Percorso, segni: List<Punto>, larghezza: Int, fonti: Int): Bitmap {
         val vista = LayoutInflater.from(inChiaro()).inflate(R.layout.immagine_percorso, FrameLayout(activity), false)
         fun scrivi(dove: Int, testo: String) = vista.findViewById<TextView>(dove).run {
             text = testo
@@ -204,7 +204,7 @@ class ImmaginePercorso(
         )
         scrivi(R.id.immagine_fonti, activity.getString(fonti))
         vista.findViewById<ProfiloView>(R.id.immagine_profilo).run {
-            mostra(percorso)
+            mostra(percorso, segni)
             visibility = if (percorso.conQuote) View.VISIBLE else View.GONE
         }
         vista.measure(
