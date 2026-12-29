@@ -56,6 +56,7 @@ class MappaActivity : Activity(), LocationListener {
     private lateinit var uscite: Uscite
     private lateinit var file: FileGpx
     private lateinit var mappe: Mappe
+    private lateinit var nuovaVersione: NuovaVersione
     private lateinit var immagine: ImmaginePercorso
     private lateinit var rotazione: Rotazione
     private lateinit var segnoPosizione: MyLocationOverlay
@@ -121,11 +122,17 @@ class MappaActivity : Activity(), LocationListener {
         pulsantePosizione.setOnClickListener { mostraDoveSono() }
         cerca = CercaPosto(this, { vista.centro }, ::mostraPosto, pianifica::aggiungi)
         findViewById<View>(R.id.barra_cerca).setOnClickListener { cerca.apri() }
+        nuovaVersione = NuovaVersione(this, memoria) { uscite.inCorso || staScaricando }
         findViewById<View>(R.id.pulsante_menu).setOnClickListener(::apriMenu)
         spiegaPulsanti(findViewById(R.id.comandi))
         // Se l'app si era chiusa durante un'uscita si torna a seguire chi cammina.
         segui = savedInstanceState?.getBoolean(SEGUI) ?: uscite.inCorso
         mappe.noteLegali.chiediDiAccettare()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        nuovaVersione.cerca()
     }
 
     override fun onResume() {
@@ -151,13 +158,16 @@ class MappaActivity : Activity(), LocationListener {
         seguiTema()
     }
 
+    private val staScaricando
+        get() = mappe.staScaricando || pianifica.staScaricando || nuovaVersione.staScaricando
+
     /**
      * I riquadri prendono i colori del tema quando si creano: se il telefono lo cambia si rifà la schermata.
      * Non a metà di uno scaricamento, che andrebbe ricominciato: in quel caso si aspetta la fine.
      */
     private fun seguiTema() {
         val cambiato = resources.configuration.isNightModeActive != temaScuro
-        if (cambiato && !mappe.staScaricando && !pianifica.staScaricando) recreate()
+        if (cambiato && !staScaricando) recreate()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -175,6 +185,7 @@ class MappaActivity : Activity(), LocationListener {
 
     override fun onStop() {
         uscite.nascosta()
+        nuovaVersione.nascosta()
         super.onStop()
     }
 
@@ -183,6 +194,7 @@ class MappaActivity : Activity(), LocationListener {
         immagine.chiudi()
         cerca.chiudi()
         mappe.chiudi()
+        nuovaVersione.chiudi()
         uscite.chiudi()
         file.chiudi()
         pianifica.chiudi()
