@@ -2,7 +2,6 @@
 <resources>
     <string name="nome_app" translatable="false">DoHike</string>
     <string name="mostra_dove_sono">Mostra dove sono</string>
-    <string name="apri_satellite">Apri Google Maps</string>
     <string name="google_maps">Google Maps</string>
     <string name="satellite_qui">Satellite qui</string>
     <string name="punti_a_piedi">Punti del percorso a piedi (il tracciato lo ricalcola Google)</string>
@@ -24,7 +23,6 @@
     <string name="impostazioni">Impostazioni</string>
     <string name="fonti_mappa">© OpenStreetMap · OpenTopoMap (CC-BY-SA) · Waymarked Trails</string>
 
-    <string name="registra">Registra</string>
     <string name="registra_uscita">Registra l\'uscita</string>
     <string name="uscite_salvate">Uscite salvate</string>
     <string name="registrazione">Registrazione dell\'uscita</string>
@@ -52,8 +50,10 @@
     <string name="arrivo_alle">Arrivo alle %1$s</string>
     <string name="arrivo_al_buio">Arrivo alle %1$s, dopo il tramonto (%2$s)</string>
     <string name="tieni_premuto">Per cambiare il percorso tieni premuto.</string>
-    <string name="togliere_ultimo">Togliere l\'ultimo punto?</string>
-    <string name="togli">Togli</string>
+    <string name="annullare_cambiamento">Annullare l\'ultimo cambiamento del percorso?</string>
+    <string name="rimettere_cambiamento">Rimettere il cambiamento annullato?</string>
+    <string name="si">Sì</string>
+    <string name="no">No</string>
     <string name="cancellare_percorso">Cancellare questo percorso?</string>
     <string name="finire_uscita">Finire e salvare l\'uscita?</string>
     <string name="prima_finisci">Prima finisci l\'uscita in corso.</string>
@@ -122,7 +122,13 @@
     <string name="meteo_titolo">Meteo a %1$s di quota</string>
     <string name="meteo_legenda">Tempo, temperatura, probabilità di pioggia e raffiche di vento</string>
     <string name="fonte_meteo">Previsioni: Open-Meteo.com (CC BY 4.0)</string>
-    <string name="togli_ultimo">Togli ultimo</string>
+    <string name="menu">Altri comandi</string>
+    <string name="annulla_cambiamento">Annulla l\'ultimo cambiamento</string>
+    <string name="ripeti_cambiamento">Rimetti il cambiamento annullato</string>
+    <string name="condividi">Condividi</string>
+    <string name="condividi_percorso">Condividi il percorso</string>
+    <string name="preparo_immagine">Preparo l\'immagine del percorso…</string>
+    <string name="immagine_non_fatta">Immagine non riuscita: controlla la rete.</string>
     <string name="cancella">Cancella</string>
     <string name="scarica">Scarica</string>
     <string name="riprova">Riprova</string>

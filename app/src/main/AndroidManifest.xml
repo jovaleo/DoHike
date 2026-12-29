@@ -32,5 +32,12 @@
             android:name=".Registrazione"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Le altre app leggono solo l'immagine che si condivide con loro. -->
+        <provider
+            android:name=".CartellaCondivisa"
+            android:authorities="com.jovaleo.dohike.condivisi"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- I comandi che si aprono dal pulsante del menu, per lasciare libera la mappa. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_registra"
+        android:icon="@drawable/ic_registra"
+        android:iconTint="@color/verde"
+        android:title="@string/registra_uscita" />
+    <!-- Serve quando la barra di ricerca lascia il posto all'uscita. -->
+    <item
+        android:id="@+id/menu_cerca"
+        android:icon="@drawable/ic_cerca"
+        android:iconTint="@color/verde"
+        android:title="@string/cerca_posto" />
+    <item
+        android:id="@+id/menu_mappe"
+        android:icon="@drawable/ic_mappe"
+        android:iconTint="@color/verde"
+        android:title="@string/mappe" />
+    <item
+        android:id="@+id/menu_google_maps"
+        android:icon="@drawable/ic_satellite"
+        android:iconTint="@color/verde"
+        android:title="@string/google_maps" />
+</menu>

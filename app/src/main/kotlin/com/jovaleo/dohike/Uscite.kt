@@ -47,9 +47,7 @@ class Uscite(
     private val stato: TextView = activity.findViewById(R.id.stato_uscita)
     private val chiudi: Button = activity.findViewById(R.id.chiudi_uscita)
     private val scatta: View = activity.findViewById(R.id.scatta_foto)
-    private val registra: View = activity.findViewById(R.id.pulsante_registra)
     private val barra: View = activity.findViewById(R.id.barra)
-    private val cerca: View = activity.findViewById(R.id.pulsante_cerca)
 
     private val archivio = Registrazione.archivio(activity)
     private val batteria = Batteria(activity)
@@ -86,7 +84,6 @@ class Uscite(
     private val alSegnale = { if (inVista) mostraStato() }
 
     init {
-        registra.setOnClickListener { comincia() }
         scatta.setOnClickListener { scatta() }
         activity.findViewById<View>(R.id.pulsante_uscite).setOnClickListener { mostraElenco() }
         Registrazione.alCambio = alCambio
@@ -139,7 +136,8 @@ class Uscite(
         return true
     }
 
-    private fun comincia() {
+    /** Comincia a registrare; se mancano i permessi prima li chiede. */
+    fun comincia() {
         val mancanti = buildList {
             if (!haPosizionePrecisa()) {
                 add(ACCESS_FINE_LOCATION)
@@ -203,11 +201,9 @@ class Uscite(
     private fun aggiorna() {
         val inCorso = Registrazione.traccia
         val traccia = inCorso ?: guardata?.traccia
-        // Il riquadro prende il posto della barra di ricerca, che diventa un pulsante.
+        // Il riquadro prende il posto della barra di ricerca, che passa nel menu.
         riquadro.visibility = if (traccia == null) View.GONE else View.VISIBLE
-        cerca.visibility = riquadro.visibility
         barra.visibility = if (traccia == null) View.VISIBLE else View.GONE
-        registra.visibility = if (inCorso == null) View.VISIBLE else View.GONE
         scatta.visibility = if (inCorso != null) View.VISIBLE else View.GONE
         foto.mostra(traccia?.foto.orEmpty())
         strato.clear()
