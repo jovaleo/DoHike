@@ -1,10 +1,9 @@
 package com.jovaleo.dohike.core
 
+import btools.codec.DataBuffers
+import btools.mapaccess.PhysicalFile
 import java.io.File
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.HttpURLConnection
-import java.net.URL
+import java.time.Instant
 import kotlin.math.floor
 
 /** Un quadrato di 5 gradi di dati dei sentieri, chiamato come fa BRouter: per esempio E10_N40. */
@@ -13,69 +12,97 @@ data class Zona(val nome: String)
 /**
  * I dati dei sentieri salvati sul telefono, una zona per file.
  *
- * Li prepara BRouter su un server di volontari: si scarica solo la zona che serve, una volta.
+ * Li prepara BRouter su un server di volontari: si scarica solo la zona che serve, e di nuovo solo se lo si chiede.
  */
 class ArchivioZone(
-    private val cartella: File,
+    val cartella: File,
     private val server: String = "https://brouter.de/brouter/segments4/",
     private val attesaMs: Long = 3_000,
 ) {
     /** Le zone che servono per collegare questi punti e che non sono ancora sul telefono. */
     fun mancanti(punti: List<Punto>): List<Zona> = necessarie(punti).filterNot { file(it).exists() }
 
+    private fun presenti(): List<Zona> =
+        cartella.list().orEmpty().filter { it.endsWith(TIPO) }.sorted().map { Zona(it.removeSuffix(TIPO)) }
+
     /** Quanto pesa la zona sul server, in byte. */
-    fun dimensione(zona: Zona): Long {
-        val collegamento = URL(indirizzo(zona)).openConnection() as HttpURLConnection
-        try {
-            collegamento.requestMethod = "HEAD"
-            collegamento.connectTimeout = 15_000
-            collegamento.readTimeout = 30_000
-            collegamento.setRequestProperty("User-Agent", "DoHike (app personale per Android)")
-            // Senza, Android può chiedere la risposta compressa e la dimensione non torna.
-            collegamento.setRequestProperty("Accept-Encoding", "identity")
-            val risposta = collegamento.responseCode
-            if (risposta != HttpURLConnection.HTTP_OK) throw IOException("${zona.nome}: il server risponde $risposta")
-            return collegamento.contentLengthLong
-        } finally {
-            collegamento.disconnect()
+    fun dimensione(zona: Zona): Long = chiediVersione(indirizzo(zona)).byte
+
+    /** Quanto occupano tutte le zone sul telefono e di quando sono le più vecchie. Nullo se non ce ne sono. */
+    fun versione(): Versione? {
+        val file = presenti().map(::file).ifEmpty { return null }
+        return Versione(
+            file.sumOf { it.length() },
+            // Di un file rovinato si sa solo quando è arrivato.
+            file.minOf { runCatching { data(it) }.getOrElse { _ -> Instant.ofEpochMilli(it.lastModified()) } },
+        )
+    }
+
+    /** Quanto pesano e di quando sono, sul server, le zone più nuove di quelle sul telefono. Nullo se non ce ne sono. */
+    fun piuNuova(): Versione? = daAggiornare().values.ifEmpty { null }?.let(::insieme)
+
+    /**
+     * Riscarica le zone che sul server sono più nuove, una alla volta.
+     * Di ognuna restano i dati di prima finché i nuovi non sono completi.
+     *
+     * @param avanzamento riceve i byte scaricati finora e quanti sono in tutto; se risponde falso ci si ferma
+     */
+    fun aggiorna(avanzamento: (Long, Long) -> Boolean) {
+        val nuove = daAggiornare()
+        val totale = insieme(nuove.values).byte
+        var finiti = 0L
+        for ((zona, nuova) in nuove) {
+            scarica(zona) { avanzamento(finiti + it, totale) }
+            finiti += nuova.byte
         }
     }
 
+    private fun daAggiornare(): Map<Zona, Versione> =
+        presenti().associateWith { chiediVersione(indirizzo(it)) }.filter { (zona, nuova) -> nuova.piuNuovaDi(file(zona)) }
+
+    /** Toglie gli scaricamenti lasciati a metà. */
+    fun riordina() = eliminaParziali(cartella)
+
     /**
-     * Scarica la zona, riprendendo da dove era se la rete cade. Il file compare solo quando è completo:
-     * se qualcosa va storto non resta nulla.
+     * Scarica la zona, riprendendo da dove era se la rete cade.
+     * Se c'è già restano i dati di prima finché i nuovi non sono completi.
      *
      * @param avanzamento riceve i byte scaricati finora; se risponde falso lo scaricamento si ferma
      */
-    fun scarica(zona: Zona, avanzamento: (Long) -> Boolean) {
-        cartella.mkdirs()
-        val parziale = File(cartella, "${zona.nome}.parziale")
+    fun scarica(zona: Zona, avanzamento: (Long) -> Boolean) = sostituisci(file(zona)) { nuova ->
         var scaricati = 0L
-        try {
-            FlussoConRipresa(indirizzo(zona), attesaMs = attesaMs, continua = { avanzamento(scaricati) }).use { arrivo ->
-                parziale.outputStream().use { uscita ->
-                    val pezzo = ByteArray(64 * 1024)
-                    while (true) {
-                        val letti = arrivo.read(pezzo)
-                        if (letti < 0) break
-                        uscita.write(pezzo, 0, letti)
-                        scaricati += letti
-                        if (!avanzamento(scaricati)) throw InterruptedIOException("Scaricamento annullato")
-                    }
-                }
+        FlussoConRipresa(indirizzo(zona), attesaMs = attesaMs, continua = { avanzamento(scaricati) }).use { arrivo ->
+            copia(arrivo, nuova) {
+                scaricati = arrivo.letti
+                avanzamento(scaricati)
             }
-            if (!parziale.renameTo(file(zona))) throw IOException("Non riesco a salvare ${zona.nome}")
-        } finally {
-            parziale.delete()
+            data(nuova)
+            arrivo.modificato
         }
     }
 
-    private fun file(zona: Zona) = File(cartella, "${zona.nome}.rd5")
+    /** Quando BRouter ha preparato i dati. Li apre come fa il motore e dà errore se il motore non li saprebbe leggere. */
+    private fun data(file: File): Instant {
+        val formato = PhysicalFile.checkVersionIntegrity(file)
+        if (formato > FORMATO) throw DatiTroppoNuovi("${file.name} è nel formato $formato")
+        val aperto = PhysicalFile(file, DataBuffers(), FORMATO, -1)
+        aperto.close()
+        return Instant.ofEpochMilli(aperto.creationTime)
+    }
 
-    private fun indirizzo(zona: Zona) = "$server${zona.nome}.rd5"
+    private fun file(zona: Zona) = File(cartella, zona.nome + TIPO)
+
+    private fun indirizzo(zona: Zona) = server + zona.nome + TIPO
 
     companion object {
+        private const val TIPO = ".rd5"
         private const val LATO = 5
+
+        /** Quello che il motore sa leggere: è scritto nella prima riga della tabella di BRouter. */
+        private val FORMATO: Int by lazy {
+            ArchivioZone::class.java.getResourceAsStream("/percorsi/lookups.dat")!!.bufferedReader()
+                .use { it.readLine() }.substringAfter(':').trim().toInt()
+        }
 
         /** Circa 2 km: vicino al confine un sentiero può passare per la zona accanto. */
         private const val MARGINE = 0.02
@@ -91,6 +118,9 @@ class ArchivioZone(
                 (sud..nord step LATO).map { lat -> Zona(nome(lon, lat)) }
             }
         }
+
+        private fun insieme(zone: Collection<Versione>) =
+            Versione(zone.sumOf { it.byte }, zone.minOfOrNull { it.data } ?: Instant.EPOCH)
 
         private fun inizio(gradi: Double) = floor(gradi / LATO).toInt() * LATO
 

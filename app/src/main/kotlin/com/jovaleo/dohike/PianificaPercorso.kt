@@ -19,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.ArchivioZone
 import com.jovaleo.dohike.core.Cronologia
+import com.jovaleo.dohike.core.DatiTroppoNuovi
 import com.jovaleo.dohike.core.DifficoltaSac
 import com.jovaleo.dohike.core.Gpx
 import com.jovaleo.dohike.core.Itinerario
@@ -50,6 +51,7 @@ class PianificaPercorso(
     private val activity: Activity,
     private val mappa: MapView,
     private val pannello: View,
+    private val archivio: ArchivioZone,
     private val indietro: GestoIndietro,
     private val scopri: (Punto) -> Unit,
     private val file: () -> FileGpx,
@@ -88,12 +90,7 @@ class PianificaPercorso(
     /** La linea del percorso, da mettere sopra la mappa in quest'ordine. */
     val linee: List<Polyline> = lineePercorso(activity)
 
-    // I dati si riscaricano: non devono finire nella copia di sicurezza di Android.
-    private val archivio = ArchivioZone(File(activity.noBackupFilesDir, "zone"))
-    private val motore = MotorePercorsi(
-        File(activity.noBackupFilesDir, "zone"),
-        File(activity.noBackupFilesDir, "regole"),
-    )
+    private val motore = MotorePercorsi(archivio.cartella, File(activity.noBackupFilesDir, "regole"))
     private val ricordo = Registrazione.percorsoAperto(activity)
     private val lavori = Executors.newSingleThreadExecutor()
     private val meteo = Meteo()
@@ -532,7 +529,8 @@ class PianificaPercorso(
 
     private fun datiNonRaggiungibili(errore: Throwable) {
         Log.w("DoHike", "Dati dei sentieri non scaricati", errore)
-        scrivi(activity.getString(R.string.dati_non_raggiungibili), R.string.riprova) { cercaPercorso() }
+        val perche = if (errore is DatiTroppoNuovi) R.string.dati_troppo_nuovi else R.string.dati_non_raggiungibili
+        scrivi(activity.getString(perche), R.string.riprova) { cercaPercorso() }
     }
 
     // Schermata

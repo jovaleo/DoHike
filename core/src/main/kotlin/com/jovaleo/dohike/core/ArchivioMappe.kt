@@ -1,10 +1,9 @@
 package com.jovaleo.dohike.core
 
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
-import java.io.InterruptedIOException
-import java.io.OutputStream
+import java.time.Instant
 import java.util.zip.ZipInputStream
 
 /**
@@ -36,51 +35,67 @@ class ArchivioMappe(
         file(mappa).delete()
     }
 
-    /** Toglie il tema Elevate, che le prime versioni dell'app scaricavano insieme alla mappa. */
-    fun eliminaVecchioTema() {
+    /** Quanto occupa quella sul telefono e di quando è, che sta scritto nel file. */
+    fun versione(mappa: MappaOffline): Versione {
+        val file = file(mappa)
+        // Di un file rovinato si sa solo quando è arrivato.
+        val data = runCatching { data(file) }.getOrElse { Instant.ofEpochMilli(file.lastModified()) }
+        return Versione(file.length(), data)
+    }
+
+    /** Quella sul server, se è più nuova di quella sul telefono. */
+    fun piuNuova(mappa: MappaOffline): Versione? =
+        chiediVersione(indirizzo(mappa)).takeIf { it.piuNuovaDi(file(mappa)) }
+
+    /**
+     * Toglie quello che non serve più: gli scaricamenti lasciati a metà e il tema Elevate, che le prime versioni
+     * dell'app scaricavano insieme alla mappa.
+     */
+    fun riordina() {
+        eliminaParziali(cartella)
         File(cartella, "tema").deleteRecursively()
     }
 
     /**
      * Scarica la mappa e la scompatta mentre arriva, per non occupare il doppio dello spazio.
-     * Il file compare solo quando è completo: se qualcosa va storto non resta nulla.
+     * Se ce n'è già una resta quella finché la nuova non è completa.
      *
-     * @param avanzamento riceve i byte scaricati finora; se risponde falso lo scaricamento si ferma
+     * @param avanzamento riceve i byte scaricati finora e quanti sono in tutto; se risponde falso ci si ferma
      */
-    fun scarica(mappa: MappaOffline, avanzamento: (Long) -> Boolean) {
-        cartella.mkdirs()
-        val parziale = File(cartella, "${mappa.file}.parziale")
-        try {
-            var scaricati = 0L
-            val file = "$server/mapsV5/europe/${mappa.file}.zip"
-            FlussoConRipresa(file, continua = { avanzamento(scaricati) }).use { arrivo ->
-                val zip = ZipInputStream(arrivo.buffered(PEZZO))
-                generateSequence { zip.nextEntry }.firstOrNull { it.name.endsWith(".map") }
-                    ?: throw IOException("Nel file scaricato non c'è la mappa")
-                parziale.outputStream().use { uscita ->
-                    copia(zip, uscita) {
-                        scaricati = arrivo.letti
-                        if (!avanzamento(scaricati)) throw InterruptedIOException("Scaricamento annullato")
-                    }
-                }
+    fun scarica(mappa: MappaOffline, avanzamento: (Long, Long) -> Boolean) = sostituisci(file(mappa)) { nuova ->
+        var scaricati = 0L
+        var totale = mappa.daScaricare
+        FlussoConRipresa(indirizzo(mappa), continua = { avanzamento(scaricati, totale) }).use { arrivo ->
+            val zip = ZipInputStream(arrivo.buffered(PEZZO))
+            generateSequence { zip.nextEntry }.firstOrNull { it.name.endsWith(".map") }
+                ?: throw IOException("Nel file scaricato non c'è la mappa")
+            copia(zip, nuova) {
+                scaricati = arrivo.letti
+                if (arrivo.totale > 0) totale = arrivo.totale
+                avanzamento(scaricati, totale)
             }
-            if (!parziale.renameTo(file(mappa))) throw IOException("Non riesco a salvare la mappa")
-        } finally {
-            parziale.delete()
+            data(nuova)
+            arrivo.modificato
         }
     }
 
-    private fun copia(da: InputStream, a: OutputStream, dopoOgniPezzo: () -> Unit) {
-        val pezzo = ByteArray(PEZZO)
-        while (true) {
-            val letti = da.read(pezzo)
-            if (letti < 0) break
-            a.write(pezzo, 0, letti)
-            dopoOgniPezzo()
-        }
+    private fun indirizzo(mappa: MappaOffline) = "$server/mapsV5/europe/${mappa.file}.zip"
+
+    /** Di quando sono i dati, come sta scritto all'inizio del file. Dà errore se non è una mappa, o se non è intera. */
+    private fun data(file: File): Instant = DataInputStream(file.inputStream().buffered()).use {
+        val firma = ByteArray(FIRMA.size).also(it::readFully)
+        if (!firma.contentEquals(FIRMA)) throw IOException("${file.name} non è una mappa")
+        it.readInt() // la lunghezza di questa parte del file
+        val formato = it.readInt()
+        if (formato > FORMATO_MASSIMO) throw DatiTroppoNuovi("${file.name} è nel formato $formato")
+        if (it.readLong() != file.length()) throw IOException("${file.name} non è intera")
+        Instant.ofEpochMilli(it.readLong())
     }
 
     private companion object {
-        const val PEZZO = 64 * 1024
+        val FIRMA = "mapsforge binary OSM".toByteArray()
+
+        /** L'ultimo che Mapsforge sa leggere. */
+        const val FORMATO_MASSIMO = 5
     }
 }

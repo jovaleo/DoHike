@@ -2,15 +2,24 @@ package com.jovaleo.dohike
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.DialogInterface.BUTTON_POSITIVE
 import android.content.SharedPreferences
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.util.Log
+import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.ArchivioMappe
+import com.jovaleo.dohike.core.ArchivioZone
+import com.jovaleo.dohike.core.DatiTroppoNuovi
 import com.jovaleo.dohike.core.MappaOffline
 import com.jovaleo.dohike.core.StileMappa
 import com.jovaleo.dohike.core.Testi
+import com.jovaleo.dohike.core.Versione
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.view.MapView
 import org.mapsforge.map.datastore.MultiMapDataStore
@@ -19,20 +28,29 @@ import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.StreamRenderTheme
 import java.io.File
+import java.time.Duration
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Sceglie tra la mappa online e quella salvata sul telefono, e scarica le zone. */
+/** Sceglie tra la mappa online e quella salvata sul telefono, e scarica e aggiorna quello che serve senza rete. */
 class Mappe(
     private val activity: Activity,
     private val mappa: MapView,
     private val online: List<TileDownloadLayer>,
     private val memoria: SharedPreferences,
+    private val datiSentieri: ArchivioZone,
 ) {
     // Le mappe si riscaricano: non devono finire nella copia di sicurezza di Android.
     private val archivio = ArchivioMappe(File(activity.noBackupFilesDir, "mappe"))
     private val lavori = Executors.newSingleThreadExecutor()
+    private val controlli = Executors.newSingleThreadExecutor()
     private var finestra: AlertDialog? = null
+
+    /** Riscrive la finestra aperta quando un server dice se c'è una versione nuova. */
+    private var allaRisposta: () -> Unit = {}
+
+    /** Quello che sta nell'elenco aperto per ultimo. */
+    @Volatile private var daControllare = emptyList<Salvato>()
     private var scaricamento: AtomicBoolean? = null
 
     val staScaricando get() = scaricamento != null
@@ -49,7 +67,10 @@ class Mappe(
         set(valore) = memoria.edit().putBoolean(SENZA_RETE, valore).apply()
 
     init {
-        lavori.execute { archivio.eliminaVecchioTema() }
+        lavori.execute {
+            archivio.riordina()
+            datiSentieri.riordina()
+        }
         mostra()
     }
 
@@ -65,6 +86,7 @@ class Mappe(
         finestra?.dismiss()
         noteLegali.chiudi()
         lavori.shutdown()
+        controlli.shutdown()
     }
 
     /** Mostra la mappa scelta: quella salvata prende il posto di quella online, sotto a tutto il resto. */
@@ -122,34 +144,46 @@ class Mappe(
 
     // Scelta
 
-    /** L'elenco delle mappe: quale usare, quali scaricare o eliminare. */
+    /** L'elenco delle mappe: quale usare, che cosa c'è sul telefono e di quando è, che cosa si può scaricare. */
     fun apri() {
         val presenti = archivio.presenti()
-        val righe = mutableListOf<Pair<String, () -> Unit>>()
-        righe += segnata(R.string.mappa_online, salvata == null) to { usa(false) }
+        val salvati = presenti.map(::mappaSalvata) + listOfNotNull(datiSalvati())
+        val righe = mutableListOf<Riga>()
+        righe += Riga({ segnata(R.string.mappa_online, salvata == null) }) { usa(false) }
         if (presenti.isNotEmpty()) {
-            righe += segnata(R.string.mappa_senza_rete, salvata != null) to { usa(true) }
+            righe += Riga({ segnata(R.string.mappa_senza_rete, salvata != null) }) { usa(true) }
         }
-        for (zona in MappaOffline.entries) {
-            val nome = activity.getString(nome(zona))
-            righe +=
-                if (zona in presenti) {
-                    activity.getString(R.string.elimina_mappa, nome, Testi.peso(zona.sulTelefono)) to { chiediElimina(zona) }
-                } else {
-                    activity.getString(R.string.scarica_mappa, nome, Testi.peso(zona.daScaricare)) to { chiediScarica(zona) }
-                }
+        salvati.mapTo(righe) { salvato -> Riga({ descrizione(salvato) }) { apri(salvato) } }
+        for (zona in MappaOffline.entries - presenti.toSet()) {
+            val testo = activity.getString(
+                R.string.scarica_mappa, activity.getString(nome(zona)), Testi.peso(zona.daScaricare),
+            )
+            righe += Riga({ testo }) { chiediScarica(zona) }
         }
-        righe += activity.getString(R.string.legenda) to {
+        righe += Riga({ activity.getString(R.string.legenda) }) {
             finestra = Legenda(activity).apri(mappaSalvata = salvata != null)
         }
-        righe += activity.getString(R.string.note_legali) to { noteLegali.apriElenco() }
+        righe += Riga({ activity.getString(R.string.note_legali) }) { noteLegali.apriElenco() }
+
+        val costruita = AlertDialog.Builder(activity)
+        val elenco = ArrayAdapter<CharSequence>(costruita.context, R.layout.riga_mappe)
+        elenco.addAll(righe.map { it.testo() })
         apri(
-            AlertDialog.Builder(activity)
+            costruita
                 .setTitle(R.string.mappe)
-                .setItems(righe.map { it.first }.toTypedArray()) { _, quale -> righe[quale].second() }
+                .setAdapter(elenco) { _, quale -> righe[quale].alTocco() }
                 .setNegativeButton(R.string.chiudi, null),
         )
+        allaRisposta = {
+            elenco.setNotifyOnChange(false)
+            elenco.clear()
+            elenco.addAll(righe.map { it.testo() })
+            elenco.notifyDataSetChanged()
+        }
+        controlla(salvati)
     }
+
+    private class Riga(val testo: () -> CharSequence, val alTocco: () -> Unit)
 
     private fun segnata(testo: Int, scelta: Boolean) = (if (scelta) "● " else "○ ") + activity.getString(testo)
 
@@ -173,13 +207,139 @@ class Mappe(
             .setNegativeButton(R.string.annulla, null),
     )
 
+    // Quello che sta sul telefono
+
+    /** Una mappa, o i dati dei sentieri: ogni tanto ne esce una versione nuova. */
+    private class Salvato(
+        val nome: Int,
+        val versione: Versione,
+        /** Di quanto dev'essere più nuova quella sul server perché valga la pena di dirlo già nell'elenco. */
+        val segnalaDopo: Duration,
+        val chiedi: () -> Versione?,
+        val scarico: Scarico,
+        val elimina: (() -> Unit)? = null,
+    ) {
+        /** Quella più nuova, se c'è, o l'errore. Nullo finché il server non risponde. */
+        var risposta: Result<Versione?>? = null
+
+        val nuova get() = risposta?.getOrNull()
+        val daSegnalare get() = nuova?.let { Duration.between(versione.data, it.data) >= segnalaDopo } == true
+    }
+
+    private fun mappaSalvata(zona: MappaOffline) = Salvato(
+        nome(zona),
+        archivio.versione(zona),
+        segnalaDopo = Duration.ZERO,
+        chiedi = { archivio.piuNuova(zona) },
+        scarico = Scarico(
+            nome(zona), R.string.scarico_mappa, R.string.non_aggiornata, zona.sulTelefono,
+            scarica = { archivio.scarica(zona, it) },
+            // Quella di prima è ancora aperta: se si usano le mappe salvate si ricomincia con la nuova.
+            fatto = {
+                if (senzaRete) mostra()
+                avvisa(R.string.aggiornata)
+            },
+        ),
+        elimina = { chiediElimina(zona) },
+    )
+
+    private fun datiSalvati(): Salvato? {
+        val versione = datiSentieri.versione() ?: return null
+        return Salvato(
+            R.string.dati_sentieri,
+            versione,
+            // BRouter li rifà molto spesso: ci sarebbe sempre qualcosa da dire.
+            segnalaDopo = Duration.ofDays(90),
+            chiedi = datiSentieri::piuNuova,
+            scarico = Scarico(
+                R.string.dati_sentieri, R.string.scarico_dati, R.string.non_aggiornata, versione.byte,
+                scarica = datiSentieri::aggiorna,
+                fatto = { avvisa(R.string.aggiornata) },
+            ),
+        )
+    }
+
+    private fun descrizione(salvato: Salvato): CharSequence {
+        val testo = SpannableStringBuilder(activity.getString(salvato.nome))
+        fun aggiungi(riga: String, colore: Int) = testo.append('\n')
+            .append(riga, ForegroundColorSpan(activity.getColor(colore)), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val (byte, data) = salvato.versione
+        aggiungi(activity.getString(R.string.riepilogo, Testi.giorno(data), Testi.peso(byte)), R.color.testo_secondario)
+        if (salvato.daSegnalare) aggiungi(activity.getString(R.string.versione_nuova), R.color.avviso)
+        return testo
+    }
+
+    private fun apri(salvato: Salvato) {
+        val costruita = AlertDialog.Builder(activity)
+            .setTitle(salvato.nome)
+            .setMessage(stato(salvato))
+            .setPositiveButton(R.string.aggiorna) { _, _ -> scarica(salvato.scarico, salvato.nuova?.byte ?: 0) }
+            .setNegativeButton(R.string.chiudi, null)
+        salvato.elimina?.let { costruita.setNeutralButton(R.string.elimina) { _, _ -> it() } }
+        apri(costruita)
+        allaRisposta = {
+            finestra?.setMessage(stato(salvato))
+            finestra?.getButton(BUTTON_POSITIVE)?.visibility = if (salvato.nuova == null) View.GONE else View.VISIBLE
+        }
+        allaRisposta()
+    }
+
+    private fun stato(salvato: Salvato): String {
+        fun scrivi(testo: Int, versione: Versione) =
+            activity.getString(testo, Testi.giorno(versione.data), Testi.peso(versione.byte))
+        val risposta = salvato.risposta
+        val nuova = salvato.nuova
+        val righe = listOfNotNull(
+            scrivi(R.string.sul_telefono, salvato.versione),
+            nuova?.let { scrivi(R.string.versione_da_scaricare, it) },
+        )
+        val spiegazione = when {
+            risposta == null -> R.string.controllo_versione
+            risposta.isFailure -> R.string.versione_senza_rete
+            nuova == null -> R.string.versione_ultima
+            else -> R.string.quando_aggiornare
+        }
+        return righe.joinToString("\n") + "\n\n" + activity.getString(spiegazione)
+    }
+
+    /** Chiede ai server se c'è di più nuovo: domande leggere, e solo quando si apre l'elenco. */
+    private fun controlla(salvati: List<Salvato>) {
+        daControllare = salvati
+        controlli.execute {
+            for (salvato in salvati) {
+                // Se intanto l'elenco è stato riaperto, servono solo le risposte per quello nuovo.
+                if (daControllare !== salvati) break
+                val risposta = runCatching { salvato.chiedi() }
+                activity.runOnUiThread {
+                    salvato.risposta = risposta
+                    if (finestra?.isShowing == true) allaRisposta()
+                }
+            }
+        }
+    }
+
     // Scaricamento
 
+    /** Qualcosa da scaricare: i testi da mostrare, quanto posto ci vuole e che cosa fare alla fine. */
+    private class Scarico(
+        val nome: Int,
+        val avanzamento: Int,
+        val errore: Int,
+        val posto: Long,
+        val scarica: ((Long, Long) -> Boolean) -> Unit,
+        val fatto: () -> Unit,
+    )
+
     private fun chiediScarica(zona: MappaOffline) {
-        if (activity.noBackupFilesDir.usableSpace < zona.sulTelefono + RISERVA) {
-            avvisa(R.string.poco_spazio)
-            return
-        }
+        val scarico = Scarico(
+            nome(zona), R.string.scarico_mappa, R.string.mappa_non_scaricata, zona.sulTelefono,
+            scarica = { archivio.scarica(zona, it) },
+            fatto = {
+                usa(true)
+                avvisa(R.string.mappa_pronta)
+            },
+        )
+        if (!cePosto(scarico)) return
         apri(
             AlertDialog.Builder(activity)
                 .setTitle(nome(zona))
@@ -190,18 +350,29 @@ class Mappe(
                         Testi.peso(zona.sulTelefono),
                     ),
                 )
-                .setPositiveButton(R.string.scarica) { _, _ -> scarica(zona) }
+                .setPositiveButton(R.string.scarica) { _, _ -> scarica(scarico, zona.daScaricare) }
                 .setNegativeButton(R.string.annulla, null),
         )
     }
 
-    private fun scarica(zona: MappaOffline) {
+    private fun cePosto(scarico: Scarico): Boolean {
+        val serve = scarico.posto + RISERVA
+        if (activity.noBackupFilesDir.usableSpace >= serve) return true
+        Toast.makeText(activity, activity.getString(R.string.poco_spazio, Testi.peso(serve)), Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    /** @param totale quanti byte sono, finché non lo dice il server */
+    private fun scarica(scarico: Scarico, totale: Long) {
+        if (!cePosto(scarico)) return
+        fun avanzamento(byte: Long, tutti: Long) =
+            activity.getString(scarico.avanzamento, Testi.peso(byte), Testi.peso(tutti))
         val annullato = AtomicBoolean()
         scaricamento = annullato
         apri(
             AlertDialog.Builder(activity)
-                .setTitle(nome(zona))
-                .setMessage(avanzamento(0, zona))
+                .setTitle(scarico.nome)
+                .setMessage(avanzamento(0, totale))
                 .setCancelable(false)
                 .setNegativeButton(R.string.annulla) { _, _ -> annullato.set(true) },
         )
@@ -210,10 +381,10 @@ class Mappe(
         lavori.execute {
             var ultimi = 0L
             val esito = runCatching {
-                archivio.scarica(zona) { byte ->
+                scarico.scarica { byte, tutti ->
                     if (byte - ultimi >= OGNI_BYTE) {
                         ultimi = byte
-                        activity.runOnUiThread { if (questa?.isShowing == true) questa.setMessage(avanzamento(byte, zona)) }
+                        activity.runOnUiThread { if (questa?.isShowing == true) questa.setMessage(avanzamento(byte, tutti)) }
                     }
                     !annullato.get()
                 }
@@ -224,32 +395,29 @@ class Mappe(
                 scaricamento = null
                 activity.window.clearFlags(FLAG_KEEP_SCREEN_ON)
                 questa?.dismiss()
-                esito.onSuccess {
-                    usa(true)
-                    avvisa(R.string.mappa_pronta)
-                }.onFailure {
+                esito.onSuccess { scarico.fatto() }.onFailure {
                     if (!annullato.get()) {
-                        Log.w("DoHike", "Mappa non scaricata", it)
-                        chiediRiprova(zona)
+                        Log.w("DoHike", "Scaricamento non riuscito", it)
+                        nonRiuscito(scarico, totale, it)
                     }
                 }
             }
         }
     }
 
-    /** Una finestra che resta: mentre la mappa si scarica, il telefono di solito è appoggiato da qualche parte. */
-    private fun chiediRiprova(zona: MappaOffline) = apri(
-        AlertDialog.Builder(activity)
-            .setTitle(nome(zona))
-            .setMessage(R.string.mappa_non_scaricata)
-            .setPositiveButton(R.string.riprova) { _, _ -> scarica(zona) }
-            .setNegativeButton(R.string.chiudi, null),
-    )
-
-    private fun avanzamento(byte: Long, zona: MappaOffline) =
-        activity.getString(R.string.scarico_mappa, Testi.peso(byte), Testi.peso(zona.daScaricare))
+    /** Una finestra che resta: mentre si scarica, il telefono di solito è appoggiato da qualche parte. */
+    private fun nonRiuscito(scarico: Scarico, totale: Long, errore: Throwable) {
+        val costruita = AlertDialog.Builder(activity).setTitle(scarico.nome).setNegativeButton(R.string.chiudi, null)
+        if (errore is DatiTroppoNuovi) {
+            costruita.setMessage(R.string.dati_troppo_nuovi)
+        } else {
+            costruita.setMessage(scarico.errore).setPositiveButton(R.string.riprova) { _, _ -> scarica(scarico, totale) }
+        }
+        apri(costruita)
+    }
 
     private fun apri(nuova: AlertDialog.Builder) {
+        allaRisposta = {}
         finestra?.dismiss()
         finestra = nuova.show()
     }
