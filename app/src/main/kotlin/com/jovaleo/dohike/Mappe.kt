@@ -10,6 +10,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.ArchivioMappe
 import com.jovaleo.dohike.core.MappaOffline
+import com.jovaleo.dohike.core.StileMappa
 import com.jovaleo.dohike.core.Testi
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.view.MapView
@@ -17,8 +18,7 @@ import org.mapsforge.map.datastore.MultiMapDataStore
 import org.mapsforge.map.layer.Layer
 import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.reader.MapFile
-import org.mapsforge.map.rendertheme.ExternalRenderTheme
-import org.mapsforge.map.rendertheme.XmlRenderThemeStyleMenu
+import org.mapsforge.map.rendertheme.StreamRenderTheme
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -45,6 +45,7 @@ class Mappe(
 
     init {
         activity.findViewById<View>(R.id.pulsante_mappe).setOnClickListener { apri() }
+        lavori.execute { archivio.eliminaVecchioTema() }
         mostra()
     }
 
@@ -94,15 +95,10 @@ class Mappe(
             false,
             AndroidGraphicFactory.INSTANCE,
         )
-        strato.setXmlRenderTheme(ExternalRenderTheme(archivio.tema, ::perCamminare))
+        // Mapsforge conserva i simboli già disegnati anche se un aggiornamento dell'app li cambia.
+        AndroidGraphicFactory.clearResourceFileCache()
+        strato.setXmlRenderTheme(StreamRenderTheme(StileMappa.CARTELLA, StileMappa.apri("sentieri.xml")))
         return strato
-    }
-
-    /** Del tema prende lo stile per l'escursionismo, con i segnavia dei sentieri. */
-    private fun perCamminare(menu: XmlRenderThemeStyleMenu): Set<String>? {
-        val stile = menu.getLayer("elv-hiking") ?: menu.getLayer(menu.defaultValue) ?: return null
-        val aggiunte = stile.overlays.filter { it.isEnabled || it.id == "elv-waymarks" }
-        return stile.categories + aggiunte.flatMap { it.categories }
     }
 
     // Scelta

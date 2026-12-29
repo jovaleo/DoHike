@@ -10,17 +10,22 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.PictureDrawable
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.caverock.androidsvg.SVG
+import com.jovaleo.dohike.core.StileMappa
 
 /**
  * Spiega i segni dell'app e quelli della mappa che si sta usando.
  *
- * I significati vengono dalle legende di OpenTopoMap e Waymarked Trails e dalle regole del tema Elevate.
+ * Per la mappa online i significati vengono dalle legende di OpenTopoMap e Waymarked Trails. Per quella
+ * salvata colori, misure e tratti sono gli stessi dello stile dell'app: vedi `sentieri.xml` in [StileMappa].
  */
 class Legenda(private val activity: Activity) {
 
@@ -85,12 +90,33 @@ class Legenda(private val activity: Activity) {
     }
 
     private fun LinearLayout.mappaSalvata() {
-        titolo(R.string.legenda_difficolta)
-        voce(Linea(0xFFFFAA00.toInt(), 3f), R.string.legenda_t1)
-        voce(Linea(0xFF3052FF.toInt(), 3f), R.string.legenda_t2)
-        voce(Linea(0xFFFF0000.toInt(), 3f), R.string.legenda_t3)
-        voce(Linea(Color.BLACK, 3f), R.string.legenda_t4)
-        voce(Linea(0xFF9C6800.toInt(), 3f), R.string.legenda_non_indicata)
+        titolo(R.string.legenda_segnati)
+        voce(Linea(ROSSO, 2.1f), R.string.legenda_facile)
+        voce(Linea(ROSSO, 2.1f, 7f, 3f), R.string.legenda_segnato_t3)
+        voce(Linea(ROSSO, 2.3f, 2.3f, 3f), R.string.legenda_segnato_t4)
+        nota(R.string.legenda_numero)
+
+        titolo(R.string.legenda_non_segnati)
+        voce(Linea(GRIGIO, 0.9f, 4f, 2.5f), R.string.legenda_facile)
+        voce(Linea(GRIGIO, 1.5f, 1.5f, 2.5f), R.string.legenda_non_segnato_t3)
+        nota(R.string.legenda_scala)
+
+        titolo(R.string.legenda_solo_strade)
+        voce(strada(Linea(ROSSO, 4.6f, 6f, 3f), Linea(Color.WHITE, 2.6f)), R.string.legenda_strada_segnata)
+        voce(strada(Linea(0xFFA08A4A.toInt(), 5.4f), Linea(0xFFF8D65E.toInt(), 4.2f)), R.string.legenda_strada_principale)
+        voce(strada(Linea(BORDO_STRADA, 3.2f), Linea(Color.WHITE, 2.2f)), R.string.legenda_strada_minore)
+        voce(strada(Linea(BORDO_STRADA, 2.8f, 6f, 2f), Linea(Color.WHITE, 1.7f)), R.string.legenda_sterrata)
+        voce(strada(Linea(0xFFA8A098.toInt(), 3.6f, 2.5f, 2.5f), Linea(0xFFF6F4EC.toInt(), 2.4f)), R.string.legenda_galleria)
+
+        titolo(R.string.legenda_simboli)
+        voce(simbolo("rifugio.svg"), R.string.legenda_rifugio)
+        voce(simbolo("riparo.svg"), R.string.legenda_riparo)
+        voce(simbolo("cima.svg"), R.string.legenda_cima)
+        voce(simbolo("valico.svg"), R.string.legenda_sella)
+        voce(simbolo("acqua.svg"), R.string.legenda_acqua)
+        voce(simbolo("parcheggio.svg"), R.string.legenda_parcheggio)
+        voce(simbolo("stazione.svg"), R.string.legenda_stazione)
+        nota(R.string.legenda_curve)
     }
 
     // Righe
@@ -127,6 +153,12 @@ class Legenda(private val activity: Activity) {
 
     private fun immagine(quale: Int): Drawable = requireNotNull(activity.getDrawable(quale))
 
+    private fun strada(bordo: Linea, dentro: Linea): Drawable = LayerDrawable(arrayOf(bordo, dentro))
+
+    /** Un simbolo della mappa salvata, disegnato dallo stesso file. */
+    private fun simbolo(file: String): Drawable =
+        PictureDrawable(StileMappa.apri(file).use { SVG.getFromInputStream(it) }.renderToPicture())
+
     private fun dp(valore: Int) = (valore * densita).toInt()
 
     /**
@@ -136,7 +168,7 @@ class Legenda(private val activity: Activity) {
      */
     private inner class Linea(
         colore: Int,
-        private val spessore: Float,
+        spessore: Float,
         vararg tratti: Float,
         tonda: Boolean = false,
         private val doppia: Boolean = false,
@@ -158,8 +190,8 @@ class Legenda(private val activity: Activity) {
             val scarti = if (doppia) listOf(-2 * densita, 2 * densita) else listOf(0f)
             for (scarto in scarti) {
                 val linea = Path().apply {
-                    moveTo(bounds.left + spessore * densita, mezzo + scarto)
-                    lineTo(bounds.right - spessore * densita, mezzo + scarto)
+                    moveTo(bounds.left + MARGINE * densita, mezzo + scarto)
+                    lineTo(bounds.right - MARGINE * densita, mezzo + scarto)
                 }
                 canvas.drawPath(linea, pennello)
             }
@@ -179,5 +211,13 @@ class Legenda(private val activity: Activity) {
 
     private companion object {
         const val ROSSO_CAI = 0xFFD00000.toInt()
+
+        // I colori dello stile della mappa salvata.
+        const val ROSSO = 0xFFD2232A.toInt()
+        const val GRIGIO = 0xFF6B6158.toInt()
+        const val BORDO_STRADA = 0xFF8C837A.toInt()
+
+        /** Quanto le linee restano lontane dai lati, in dp. */
+        const val MARGINE = 5f
     }
 }

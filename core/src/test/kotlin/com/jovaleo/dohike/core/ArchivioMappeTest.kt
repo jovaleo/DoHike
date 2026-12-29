@@ -39,7 +39,6 @@ class ArchivioMappeTest {
     @Before
     fun accendiServer() {
         file["/mapsV5/europe/Italy-North.zip"] = zip("Italy-North_oam.osm.map" to mappa)
-        file["/themes/elevate/Elevate.zip"] = zip("Elevate.xml" to "tema".toByteArray(), "ele-res/a.svg" to byteArrayOf(1))
         server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         server.executor = Executors.newCachedThreadPool()
         server.createContext("/") { scambio ->
@@ -66,14 +65,12 @@ class ArchivioMappeTest {
     fun spegniServer() = server.stop(0)
 
     @Test
-    fun `scarica mappa e tema e poi li ritrova`() {
+    fun `scarica la mappa e poi la ritrova`() {
         assertTrue(archivio.presenti().isEmpty())
         var ultimo = 0L
         archivio.scarica(MappaOffline.ITALIA_NORD) { ultimo = it; true }
         assertEquals(listOf(MappaOffline.ITALIA_NORD), archivio.presenti())
         assertArrayEquals(mappa, archivio.file(MappaOffline.ITALIA_NORD).readBytes())
-        assertEquals("tema", archivio.tema.readText())
-        assertTrue(File(cartella.root, "tema/ele-res/a.svg").exists())
         assertTrue(ultimo > 400_000)
 
         archivio.elimina(MappaOffline.ITALIA_NORD)
@@ -89,10 +86,14 @@ class ArchivioMappeTest {
     }
 
     @Test
-    fun `un tema con nomi pericolosi si rifiuta`() {
-        file["/themes/elevate/Elevate.zip"] = zip("../fuori.xml" to byteArrayOf(1))
-        assertThrows(IOException::class.java) { archivio.scarica(MappaOffline.ITALIA_NORD) { true } }
-        assertFalse(File(cartella.root, "fuori.xml").exists())
+    fun `toglie il vecchio tema ma non le mappe`() {
+        val tema = File(cartella.root, "tema/ele-res").apply { mkdirs() }
+        File(tema, "a.svg").writeText("simbolo")
+        archivio.file(MappaOffline.ITALIA_SUD).writeText("mappa")
+
+        archivio.eliminaVecchioTema()
+        assertEquals(listOf("Italy-South.map"), cartella.root.list()!!.toList())
+        assertEquals(listOf(MappaOffline.ITALIA_SUD), archivio.presenti())
     }
 
     @Test
