@@ -1,6 +1,5 @@
 package com.jovaleo.dohike.core
 
-import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
 import java.io.File
@@ -23,15 +22,20 @@ object Gpx {
     /**
      * Un percorso da tenere sul telefono: in più ci sono i punti scelti, scritti come rotta, e i numeri che si vedono nel
      * pannello. A rifare i conti dal tracciato verrebbero un po' diversi, perché BRouter misura la strada in un altro modo.
+     * I punti del ritorno, se si torna, stanno in una seconda rotta.
      */
-    internal fun scriviSalvato(nome: String, tappe: List<Punto>, percorso: Percorso): String =
-        scrivi(nome, percorso.punti.map { Triple(it.punto, it.quotaM, null) }, tappe = tappe, numeri = percorso)
+    internal fun scriviSalvato(nome: String, itinerario: Itinerario, percorso: Percorso): String = scrivi(
+        nome,
+        percorso.punti.map { Triple(it.punto, it.quotaM, null) },
+        rotte = listOfNotNull(itinerario.andata.ifEmpty { null }, itinerario.ritorno),
+        numeri = percorso,
+    )
 
     private fun scrivi(
         nome: String,
         punti: List<Triple<Punto, Double?, Long?>>,
         foto: List<Foto> = emptyList(),
-        tappe: List<Punto> = emptyList(),
+        rotte: List<List<Punto>> = emptyList(),
         numeri: Percorso? = null,
     ): String = buildString {
         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
@@ -41,9 +45,9 @@ object Gpx {
             append("<time>").append(Instant.ofEpochMilli(una.ora)).append("</time><name>Foto</name>")
             append("<link href=\"").append(protetto(una.indirizzo)).append("\"/></wpt>\n")
         }
-        if (tappe.isNotEmpty()) {
+        for (rotta in rotte) {
             append("<rte>")
-            for (tappa in tappe) append("<rtept lat=\"${tappa.latitudine}\" lon=\"${tappa.longitudine}\"/>")
+            for (tappa in rotta) append("<rtept lat=\"${tappa.latitudine}\" lon=\"${tappa.longitudine}\"/>")
             append("</rte>\n")
         }
         append("<trk><name>").append(protetto(nome)).append("</name>")
@@ -88,10 +92,12 @@ object Gpx {
         val documento = file.inputStream().use(::apri)
         val numeri = documento.getElementsByTagNameNS("*", "numeri").item(0) as Element?
             ?: throw IOException("Non è un percorso salvato dall'app")
+        val rotte = documento.getElementsByTagNameNS("*", "rte")
+        fun rotta(quale: Int) = (rotte.item(quale) as Element?)?.let { nodo -> punti(nodo, "rtept").map { it.second } }
         return PercorsoSalvato(
             file,
-            nome = testo(documento.documentElement, "name").orEmpty(),
-            tappe = punti(documento, "rtept").map { (_, punto) -> punto },
+            nome = testo(documento, "name").orEmpty(),
+            itinerario = Itinerario(rotta(0).orEmpty(), rotta(1)),
             percorso = percorso(documento).copy(
                 distanzaM = numeri.getAttribute("distanza").toDouble(),
                 salitaM = numeri.getAttribute("salita").toDouble(),
@@ -100,7 +106,7 @@ object Gpx {
         )
     }
 
-    private fun percorso(documento: Document): Percorso {
+    private fun percorso(documento: Element): Percorso {
         val nodi = punti(documento, "trkpt").ifEmpty { punti(documento, "rtept") }
         if (nodi.size < 2) throw IOException("Nel file non c'è un percorso")
 
@@ -114,14 +120,14 @@ object Gpx {
         return Percorso(punti, distanza, salita, discesa, listOf(tutto))
     }
 
-    private fun apri(file: InputStream): Document = try {
-        DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(file)
+    private fun apri(file: InputStream): Element = try {
+        DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(file).documentElement
     } catch (e: SAXException) {
         throw IOException("Non è un file GPX", e)
     }
 
-    private fun punti(documento: Document, nome: String): List<Pair<Element, Punto>> {
-        val nodi = documento.getElementsByTagNameNS("*", nome)
+    private fun punti(dentro: Element, nome: String): List<Pair<Element, Punto>> {
+        val nodi = dentro.getElementsByTagNameNS("*", nome)
         return (0 until nodi.length).mapNotNull { i ->
             val nodo = nodi.item(i) as Element
             val latitudine = nodo.getAttribute("lat").toDoubleOrNull()?.takeIf { it in -85.0..85.0 }

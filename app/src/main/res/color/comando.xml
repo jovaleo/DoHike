@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acceso ha il fondo pieno; quando non servirebbe a niente è spento. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/riquadro" android:state_activated="true" />
+    <item android:alpha="0.35" android:color="@color/accento" android:state_enabled="false" />
+    <item android:color="@color/accento" />
+</selector>

@@ -22,12 +22,28 @@ class PercorsoApertoTest {
     @Test
     fun `alla riapertura ritrova punti e tracciato`() {
         PercorsoAperto(cartella.root).apply {
-            ricorda(this@PercorsoApertoTest.tappe)
+            ricorda(Itinerario(tappe))
             ricorda(this@PercorsoApertoTest.percorso)
         }
         val riaperto = PercorsoAperto(cartella.root)
-        assertEquals(tappe, riaperto.tappe)
+        assertEquals(Itinerario(tappe), riaperto.itinerario)
         assertEquals(tappe, riaperto.percorso?.punti?.map { it.punto })
+    }
+
+    @Test
+    fun `alla riapertura ritrova anche il ritorno`() {
+        val andata = Itinerario(tappe + Punto(44.06123456789, 10.34))
+        val altrove = Punto(44.04, 10.35)
+        for (uno in listOf(andata, andata.conRitorno(), andata.conRitorno().aggiungi(altrove), Itinerario(tappe).conRitorno())) {
+            PercorsoAperto(cartella.root).ricorda(uno)
+            assertEquals(uno, PercorsoAperto(cartella.root).itinerario)
+        }
+    }
+
+    @Test
+    fun `legge i punti lasciati dalle versioni di prima`() {
+        cartella.root.resolve("tappe.txt").writeText("44.0343 10.3216\n44.05 10.33")
+        assertEquals(Itinerario(tappe), PercorsoAperto(cartella.root).itinerario)
     }
 
     @Test
@@ -36,9 +52,9 @@ class PercorsoApertoTest {
         assertTrue(aperto.maiUsato)
         assertNull(aperto.percorso)
         aperto.ricorda(percorso)
-        aperto.ricorda(emptyList())
+        aperto.ricorda(Itinerario())
         assertNull(aperto.percorso)
-        assertEquals(emptyList<Punto>(), aperto.tappe)
+        assertEquals(Itinerario(), aperto.itinerario)
         assertFalse(aperto.maiUsato)
     }
 }

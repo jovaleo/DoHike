@@ -64,6 +64,15 @@ class MotorePercorsi(
         return percorso(motore.foundTrack)
     }
 
+    /** Il percorso con il ritorno, se c'è. Per tornare sulla stessa strada non serve cercarla di nuovo. */
+    fun calcola(
+        itinerario: Itinerario,
+        difficoltaMassima: DifficoltaSac = DifficoltaSac.MASSIMA_DI_PARTENZA,
+        annullato: () -> Boolean = { false },
+    ): Percorso =
+        if (itinerario.stessaStrada) calcola(itinerario.andata, difficoltaMassima, annullato).conRitorno()
+        else calcola(itinerario.passaggi, difficoltaMassima, annullato)
+
     /** Ferma il calcolo in corso, se c'è, che finisce con [PercorsoNonTrovato]. */
     fun interrompi() {
         inCorso?.terminate()

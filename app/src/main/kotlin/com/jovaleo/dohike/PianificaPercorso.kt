@@ -9,13 +9,10 @@ import android.text.style.RelativeSizeSpan
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.util.Log
-import android.view.GestureDetector
-import android.view.MotionEvent
 import android.view.View
+import android.view.View.MeasureSpec.UNSPECIFIED
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.ArchivioZone
@@ -44,7 +41,6 @@ import java.io.IOException
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
 
 /**
  * Sceglie il percorso toccando la mappa, un punto dopo l'altro nell'ordine in cui si cammina.
@@ -61,16 +57,19 @@ class PianificaPercorso(
     private val file: () -> FileGpx,
     private val immagine: () -> ImmaginePercorso,
 ) {
-    private val testata: View = pannello.findViewById(R.id.testata)
+    private val testata: Testata = pannello.findViewById(R.id.testata)
     private val maniglia: View = pannello.findViewById(R.id.maniglia)
     private val dettagli: View = pannello.findViewById(R.id.dettagli)
-    private val risultato: LinearLayout = pannello.findViewById(R.id.risultato)
+    private val risultato: View = pannello.findViewById(R.id.risultato)
     private val numeri: View = pannello.findViewById(R.id.numeri)
     private val distanza: TextView = pannello.findViewById(R.id.distanza)
     private val tempo: TextView = pannello.findViewById(R.id.tempo)
     private val salita: TextView = pannello.findViewById(R.id.salita)
     private val discesa: TextView = pannello.findViewById(R.id.discesa)
     private val difficolta: TextView = pannello.findViewById(R.id.difficolta)
+    private val inverti: Button = pannello.findViewById(R.id.inverti)
+    private val ritorno: Button = pannello.findViewById(R.id.ritorno)
+    private val suggerimento: TextView = pannello.findViewById(R.id.suggerimento)
     private val messaggio: TextView = pannello.findViewById(R.id.messaggio)
     private val avviso: TextView = pannello.findViewById(R.id.avviso)
     private val avvisoBreve: TextView = pannello.findViewById(R.id.avviso_breve)
@@ -109,16 +108,37 @@ class PianificaPercorso(
 
     private val limite = DifficoltaSac.MASSIMA_DI_PARTENZA.name
 
-    /** Che cosa c'è sulla mappa: i punti scelti oppure un percorso preso da un file. */
-    private data class Scelta(val itinerario: Itinerario = Itinerario(), val importato: Percorso? = null)
+    /**
+     * Che cosa c'è sulla mappa: i punti scelti oppure un percorso preso da un file.
+     *
+     * @property soloAndata com'era il percorso del file prima di aggiungergli il ritorno, se ce l'ha
+     */
+    private data class Scelta(
+        val itinerario: Itinerario = Itinerario(),
+        val importato: Percorso? = null,
+        val soloAndata: Percorso? = null,
+    ) {
+        val conRitorno get() = itinerario.ritorno != null || soloAndata != null
+        val stessaStrada get() = itinerario.stessaStrada || soloAndata != null
+
+        fun inverti() =
+            if (importato == null) Scelta(itinerario.inverti()) else Scelta(importato = importato.inverti())
+
+        fun aggiungiRitorno() =
+            if (importato == null) Scelta(itinerario.conRitorno())
+            else Scelta(importato = importato.conRitorno(), soloAndata = importato)
+
+        fun togliRitorno() =
+            if (importato == null) Scelta(itinerario.senzaRitorno()) else Scelta(importato = soloAndata)
+    }
 
     private val storia = Cronologia(Scelta())
     private val itinerario get() = storia.attuale.itinerario
 
     private var consiglio: Toast? = null
 
-    /** Se c'è posto per mettere le cose una accanto all'altra. */
-    private var affiancati = true
+    /** Quanto è larga la riga con i numeri e i comandi. */
+    private var larghezzaRiga = Int.MAX_VALUE
 
     /** Se il pannello mostra anche i dettagli del percorso. */
     var aperto = false
@@ -129,6 +149,9 @@ class PianificaPercorso(
 
     /** Se il percorso che si sta calcolando è uno appena riaperto: quando c'è va inquadrato tutto. */
     private var riaperto = false
+
+    /** Se si è appena aggiunto il ritorno, e va detto come si cambia strada. */
+    private var appenaDiRitorno = false
 
     /** Le cose da sapere anche con il pannello chiuso. */
     private var difficoltaIncerta: String? = null
@@ -148,11 +171,32 @@ class PianificaPercorso(
     val staScaricando get() = scaricamento != null
 
     init {
-        annulla.setOnClickListener { chiediSeInUscita(R.string.annullare_cambiamento) { storia.annulla() } }
-        ripeti.setOnClickListener { chiediSeInUscita(R.string.rimettere_cambiamento) { storia.ripeti() } }
+        annulla.setOnClickListener {
+            chiediSeInUscita(R.string.annullare_cambiamento) {
+                storia.annulla()
+                applica()
+            }
+        }
+        ripeti.setOnClickListener {
+            chiediSeInUscita(R.string.rimettere_cambiamento) {
+                storia.ripeti()
+                applica()
+            }
+        }
+        inverti.setOnClickListener {
+            chiediSeInUscita(R.string.invertire_percorso) { cambia(storia.attuale.inverti()) }
+        }
+        ritorno.setOnClickListener {
+            if (storia.attuale.conRitorno) {
+                chiediSeInUscita(R.string.togliere_ritorno) { cambia(storia.attuale.togliRitorno()) }
+            } else {
+                chiediSeInUscita(R.string.aggiungere_ritorno, ::aggiungiRitorno)
+            }
+        }
         condividi.setOnClickListener { daEsportare?.let(::condividi) }
         esporta.setOnClickListener { daEsportare?.let(::esporta) }
-        ascoltaDita()
+        testata.setOnClickListener { apri(!aperto) }
+        testata.alTrascino = ::apri
         cancella.setOnClickListener { cancella() }
     }
 
@@ -161,15 +205,15 @@ class PianificaPercorso(
         if (ricordo.maiUsato) {
             scrivi(activity.getString(R.string.tocca_partenza), R.string.ho_capito) {
                 pannello.visibility = View.GONE
-                ricorda { ricorda(emptyList<Punto>()) }
+                ricorda { ricorda(Itinerario()) }
             }
             pannello.visibility = View.VISIBLE
             return
         }
-        val tappe = ricordo.tappe
-        if (tappe.isNotEmpty()) {
+        val ultimo = ricordo.itinerario
+        if (ultimo.andata.isNotEmpty()) {
             // Così la freccia indietro toglie i punti uno alla volta anche dopo aver riaperto l'app.
-            Itinerario(tappe).passi.forEach { storia.cambia(Scelta(it)) }
+            ultimo.passi.forEach { storia.cambia(Scelta(it)) }
             applica()
         } else {
             ricordo.percorso?.let(::mostraImportato)
@@ -190,6 +234,8 @@ class PianificaPercorso(
     /** Quando si riapre l'app: le previsioni partono da adesso, e se prima mancava la rete si riprova con i sentieri. */
     fun aggiorna() {
         val percorso = daEsportare ?: return
+        appenaDiRitorno = false
+        mettiInVista()
         chiediMeteo(percorso)
         riconosciSentieri(percorso, itinerario.tappe)
     }
@@ -213,12 +259,14 @@ class PianificaPercorso(
         else chiedi(R.string.cancellare_percorso, R.string.cancella, R.string.annulla) { cambia(Scelta()) }
     }
 
-    private fun chiediSeInUscita(domanda: Int, passo: () -> Unit) {
-        val fai = {
-            passo()
-            applica()
-        }
-        if (Registrazione.traccia == null) fai() else chiedi(domanda, R.string.si, R.string.no, fai)
+    /** Prima per la stessa strada; poi toccando la mappa si sceglie da dove si torna. */
+    private fun aggiungiRitorno() {
+        cambia(storia.attuale.aggiungiRitorno())
+        appenaDiRitorno = storia.attuale.importato == null
+    }
+
+    private fun chiediSeInUscita(domanda: Int, azione: () -> Unit) {
+        if (Registrazione.traccia == null) azione() else chiedi(domanda, R.string.si, R.string.no, azione)
     }
 
     private fun chiedi(domanda: Int, conferma: Int, rinuncia: Int, azione: () -> Unit) {
@@ -239,7 +287,7 @@ class PianificaPercorso(
 
     /** I punti scelti, o tutto il tracciato se il percorso viene da un file. */
     fun punti(): List<Punto> =
-        itinerario.tappe.ifEmpty { daEsportare?.punti.orEmpty().map { it.punto } }
+        itinerario.passaggi.ifEmpty { daEsportare?.punti.orEmpty().map { it.punto } }
 
     /** Prosegue il percorso fino a questo punto, come se lo si toccasse sulla mappa. */
     fun aggiungi(punto: Punto) {
@@ -251,14 +299,15 @@ class PianificaPercorso(
     fun mostraImportato(percorso: Percorso) = cambia(Scelta(importato = percorso))
 
     /** Il percorso che si vede e i punti da cui viene, nessuno se è di un file. Nullo se non c'è niente da salvare. */
-    val attuale: Pair<List<Punto>, Percorso>?
-        get() = daEsportare?.takeIf { it.punti.size > 1 }?.let { itinerario.tappe to it }
+    val attuale: Pair<Itinerario, Percorso>?
+        get() = daEsportare?.takeIf { it.punti.size > 1 }?.let { itinerario to it }
 
     /** Rimette sulla mappa un percorso salvato. Se ha i suoi punti si ricalcola: così ha le difficoltà e si può cambiare. */
     fun riapri(salvato: PercorsoSalvato) {
-        if (salvato.tappe.isEmpty()) mostraImportato(salvato.percorso) else cambia(Scelta(Itinerario(salvato.tappe)))
+        val conPunti = salvato.itinerario.andata.isNotEmpty()
+        if (conPunti) cambia(Scelta(salvato.itinerario)) else mostraImportato(salvato.percorso)
         inquadra(salvato.percorso.punti.map { it.punto })
-        riaperto = salvato.tappe.isNotEmpty()
+        riaperto = conPunti
     }
 
     fun chiudi() {
@@ -271,16 +320,23 @@ class PianificaPercorso(
         finestra?.dismiss()
     }
 
-    /** Mette il profilo accanto ai numeri, o sotto se il pannello è stretto o le scritte sono grandi. */
-    fun disponi(affiancati: Boolean) {
-        this.affiancati = affiancati
-        val altezza = activity.resources.getDimensionPixelSize(R.dimen.altezza_profilo)
-        val spazio = activity.resources.getDimensionPixelSize(R.dimen.margine)
-        risultato.orientation = if (affiancati) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        profilo.layoutParams =
-            if (affiancati) LinearLayout.LayoutParams(0, altezza, 1f).apply { marginStart = 2 * spazio }
-            else LinearLayout.LayoutParams(MATCH_PARENT, altezza).apply { topMargin = spazio }
-        mettiInVista()
+    /** Da chiamare quando cambia la larghezza del pannello. */
+    fun disponi(larghezza: Int) {
+        larghezzaRiga = larghezza - pannello.paddingLeft - pannello.paddingRight
+        scriviComandi()
+    }
+
+    /** Se accanto ai numeri le scritte dei comandi non ci stanno, come in orizzontale, restano solo i disegni. */
+    private fun scriviComandi() {
+        for (conScritte in listOf(true, false)) {
+            for ((comando, scritta) in listOf(inverti to R.string.inverti, ritorno to R.string.ritorno)) {
+                comando.text = if (conScritte) activity.getString(scritta) else ""
+                comando.compoundDrawablePadding =
+                    if (conScritte) activity.resources.getDimensionPixelSize(R.dimen.spazio_disegno) else 0
+            }
+            risultato.measure(UNSPECIFIED, UNSPECIFIED)
+            if (risultato.measuredWidth <= larghezzaRiga) return
+        }
     }
 
     /**
@@ -293,7 +349,8 @@ class PianificaPercorso(
         testata.visibility = if (percorso == null) View.GONE else View.VISIBLE
         val daCancellare = percorso != null || itinerario.tappe.isNotEmpty()
         dettagli.visibility = if (intero && daCancellare) View.VISIBLE else View.GONE
-        profilo.visibility = if (percorso?.conQuote == true && (intero || affiancati)) View.VISIBLE else View.GONE
+        profilo.visibility = if (percorso?.conQuote == true && intero) View.VISIBLE else View.GONE
+        suggerimento.visibility = if (appenaDiRitorno) View.VISIBLE else View.GONE
         // Dove sopra o sotto il messaggio non c'è altro, lo spazio dal bordo lo mette lui.
         val spazio = activity.resources.getDimensionPixelSize(R.dimen.spazio_pannello)
         messaggio.setPadding(0, if (percorso == null) spazio else 0, 0, if (intero) 0 else spazio)
@@ -310,22 +367,6 @@ class PianificaPercorso(
         mettiInVista()
     }
 
-    /** Si apre e si chiude con un tocco o trascinando. */
-    private fun ascoltaDita() {
-        val scatto = 16 * activity.resources.displayMetrics.density
-        val gesti = GestureDetector(activity, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent) = true
-            override fun onSingleTapUp(e: MotionEvent) = testata.performClick()
-            override fun onScroll(inizio: MotionEvent?, ora: MotionEvent, dx: Float, dy: Float): Boolean {
-                val spostato = ora.rawY - (inizio ?: return false).rawY
-                if (abs(spostato) > scatto) apri(spostato < 0)
-                return true
-            }
-        })
-        testata.setOnClickListener { apri(!aperto) }
-        testata.setOnTouchListener { _, evento -> gesti.onTouchEvent(evento) }
-    }
-
     private fun cambia(nuova: Scelta) {
         storia.cambia(nuova)
         applica()
@@ -336,12 +377,13 @@ class PianificaPercorso(
         val (nuovo, importato) = storia.attuale
         richiesta++
         riaperto = false
+        appenaDiRitorno = false
         motore.interrompi()
-        segni.mostra(nuovo.tappe)
+        segni.mostra(nuovo)
         segnaPosto(null)
         linea.mostra(null)
         Registrazione.percorso = null
-        ricorda { ricorda(nuovo.tappe) }
+        ricorda { ricorda(nuovo) }
         annulla.visibility = if (storia.puoAnnullare) View.VISIBLE else View.GONE
         ripeti.visibility = if (storia.puoRipetere) View.VISIBLE else View.GONE
         pannello.visibility = if (nuovo.tappe.isEmpty() && importato == null) View.GONE else View.VISIBLE
@@ -366,14 +408,14 @@ class PianificaPercorso(
     // Calcolo
 
     private fun calcola() {
-        val tappe = itinerario.tappe
+        val scelto = itinerario
         scrivi(activity.getString(R.string.calcolo))
         inDisparte({ mia ->
-            val trovato = motore.calcola(tappe, annullato = { mia != richiesta })
+            val trovato = motore.calcola(scelto, annullato = { mia != richiesta })
             // Senza rete, con quello che è già sul telefono: di solito il risultato compare subito completo.
             runCatching { sentieri.riconosci(trovato) { false } }.getOrDefault(trovato)
         }) { esito ->
-            esito.onSuccess { mostra(it, tappe) }.onFailure { scrivi(spiega(it)) }
+            esito.onSuccess { mostra(it, scelto.tappe) }.onFailure { scrivi(spiega(it)) }
         }
     }
 
@@ -392,7 +434,7 @@ class PianificaPercorso(
         condividi.visibility = View.VISIBLE
         disegna(percorso, tappe)
         // Con i numeri il pannello copre più mappa di prima.
-        if (riaperto) inquadra(percorso.punti.map { it.punto }) else tappe.lastOrNull()?.let(scopri)
+        if (riaperto) inquadra(percorso.punti.map { it.punto }) else itinerario.ultimo?.let(scopri)
         riaperto = false
         chiediMeteo(percorso)
         riconosciSentieri(percorso, tappe)
@@ -403,6 +445,7 @@ class PianificaPercorso(
         daEsportare = percorso
         linea.mostra(percorso)
         mostraNumeri(percorso)
+        mostraComandi(percorso)
         mostraDifficolta(percorso)
         profilo.mostra(percorso, tappe)
         mettiInVista()
@@ -515,6 +558,18 @@ class PianificaPercorso(
             if (percorso.conQuote) activity.getString(R.string.dislivelli, su, giu) else null,
             percorso.grado?.let { activity.getString(R.string.fino_a_difficolta, it.name) },
         ).joinToString(". ")
+    }
+
+    /** Quelli che non servirebbero a niente sono spenti. */
+    private fun mostraComandi(percorso: Percorso) {
+        val conRitorno = storia.attuale.conRitorno
+        inverti.isEnabled = !storia.attuale.stessaStrada
+        ritorno.isEnabled = conRitorno || !percorso.chiuso
+        ritorno.isActivated = conRitorno
+        ritorno.contentDescription = activity.getString(if (conRitorno) R.string.togli_ritorno else R.string.aggiungi_ritorno)
+        ritorno.tooltipText = ritorno.contentDescription
+        suggerimento.setText(if (Registrazione.traccia == null) R.string.tocca_ritorno else R.string.tieni_premuto_ritorno)
+        scriviComandi()
     }
 
     /** In "3 h 30 min" fa risaltare i numeri. */

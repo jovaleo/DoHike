@@ -230,6 +230,8 @@ class Registrazione : Service(), LocationListener {
                 field = valore
                 guardia = valore?.let { p -> GuardiaPercorso(p.punti.map { it.punto }) }
                 ripercorri()
+                // Mentre se ne calcola uno nuovo resta scritto quanto mancava con quello di prima.
+                if (valore != null) alSegnale()
             }
 
         /** L'uscita che si sta registrando, o nulla. Si legge e si cambia solo dalla schermata principale. */
@@ -239,7 +241,7 @@ class Registrazione : Service(), LocationListener {
         /** Chiamato a ogni punto nuovo e quando si comincia o si smette. */
         var alCambio: () -> Unit = {}
 
-        /** Chiamato a ogni posizione, anche da fermi, e quando si accende o si spegne il GPS. */
+        /** Chiamato a ogni posizione, anche da fermi, quando cambia il percorso e quando si accende o si spegne il GPS. */
         var alSegnale: () -> Unit = {}
 
         private fun aggiorna(nuova: Traccia?) {

@@ -16,7 +16,7 @@
     android:visibility="gone">
 
     <!-- La parte che resta sempre in vista e che si trascina. -->
-    <LinearLayout
+    <com.jovaleo.dohike.Testata
         android:id="@+id/testata"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -31,7 +31,6 @@
             android:scaleType="center"
             android:src="@drawable/maniglia" />
 
-        <!-- I numeri e il profilo: affiancati, o uno sotto l'altro se manca lo spazio (PianificaPercorso.disponi). -->
         <LinearLayout
             android:id="@+id/risultato"
             android:layout_width="match_parent"
@@ -41,8 +40,9 @@
 
             <LinearLayout
                 android:id="@+id/numeri"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:accessibilityLiveRegion="polite"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
@@ -112,12 +112,44 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <com.jovaleo.dohike.ProfiloView
-                android:id="@+id/profilo"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/altezza_profilo"
-                android:layout_weight="1" />
+            <!-- Se le scritte non ci stanno restano solo i disegni (PianificaPercorso.scriviComandi). -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/margine"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/inverti"
+                    style="@style/ComandoPercorso"
+                    android:contentDescription="@string/inverti_percorso"
+                    android:drawableStart="@drawable/ic_inverti"
+                    android:tooltipText="@string/inverti_percorso" />
+
+                <!-- Acceso quando c'è il ritorno. -->
+                <Button
+                    android:id="@+id/ritorno"
+                    style="@style/ComandoPercorso"
+                    android:drawableStart="@drawable/ic_ritorno" />
+            </LinearLayout>
         </LinearLayout>
+
+        <!-- Appena si aggiunge il ritorno: come si cambia strada. -->
+        <TextView
+            android:id="@+id/suggerimento"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/testo_pannello"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <com.jovaleo.dohike.ProfiloView
+            android:id="@+id/profilo"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/altezza_profilo"
+            android:layout_marginTop="@dimen/margine" />
 
         <!-- Gli avvisi in breve: anche con il pannello chiuso si devono vedere. -->
         <TextView
@@ -127,7 +159,7 @@
             android:layout_marginTop="4dp"
             android:textColor="@color/avviso"
             android:textSize="15sp" />
-    </LinearLayout>
+    </com.jovaleo.dohike.Testata>
 
     <TextView
         android:id="@+id/messaggio"

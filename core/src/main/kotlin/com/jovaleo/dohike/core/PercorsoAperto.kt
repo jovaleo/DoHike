@@ -13,11 +13,17 @@ class PercorsoAperto(cartella: File) {
     val maiUsato: Boolean get() = !fileTappe.exists()
 
     /** I punti scelti sulla mappa; nessuno se il percorso viene da un file. */
-    val tappe: List<Punto>
-        get() = if (!fileTappe.exists()) emptyList() else fileTappe.readLines().mapNotNull { riga ->
-            val gradi = riga.split(' ').mapNotNull { it.toDoubleOrNull() }
-            if (gradi.size == 2) Punto(gradi[0], gradi[1]) else null
+    val itinerario: Itinerario
+        get() {
+            val righe = if (fileTappe.exists()) fileTappe.readLines() else emptyList()
+            val andata = righe.takeWhile { it != RITORNO }
+            return Itinerario(punti(andata), if (RITORNO in righe) punti(righe.drop(andata.size + 1)) else null)
         }
+
+    private fun punti(righe: List<String>) = righe.mapNotNull { riga ->
+        val gradi = riga.split(' ').mapNotNull { it.toDoubleOrNull() }
+        if (gradi.size == 2) Punto(gradi[0], gradi[1]) else null
+    }
 
     /** Il tracciato, senza le difficoltà che il file non sa dire. */
     val percorso: Percorso?
@@ -28,10 +34,13 @@ class PercorsoAperto(cartella: File) {
         }
 
     /** Cambia i punti e dimentica il tracciato di prima. */
-    fun ricorda(tappe: List<Punto>) {
+    fun ricorda(itinerario: Itinerario) {
         filePercorso.delete()
-        scrivi(fileTappe, tappe.joinToString("\n") { "${it.latitudine} ${it.longitudine}" })
+        val ritorno = itinerario.ritorno?.let { listOf(RITORNO) + righe(it) }.orEmpty()
+        scrivi(fileTappe, (righe(itinerario.andata) + ritorno).joinToString("\n"))
     }
+
+    private fun righe(punti: List<Punto>) = punti.map { "${it.latitudine} ${it.longitudine}" }
 
     fun ricorda(percorso: Percorso) = scrivi(filePercorso, Gpx.scrivi("Percorso", percorso))
 
@@ -41,5 +50,10 @@ class PercorsoAperto(cartella: File) {
         val nuovo = File(file.path + ".nuovo")
         nuovo.writeText(testo)
         if (!nuovo.renameTo(file)) throw IOException("Non riesco a scrivere ${file.name}")
+    }
+
+    private companion object {
+        /** La riga tra i punti dell'andata e quelli del ritorno. */
+        const val RITORNO = "ritorno"
     }
 }
