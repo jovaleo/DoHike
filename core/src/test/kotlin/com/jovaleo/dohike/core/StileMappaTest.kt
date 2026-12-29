@@ -2,6 +2,7 @@ package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.LatLong
@@ -18,10 +19,12 @@ import org.mapsforge.map.layer.renderer.RendererJob
 import org.mapsforge.map.model.DisplayModel
 import org.mapsforge.map.rendertheme.StreamRenderTheme
 import org.mapsforge.map.rendertheme.rule.RenderThemeFuture
+import org.w3c.dom.Element
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
 import java.util.logging.Logger
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Disegna vie finte con lo stile della mappa salvata e guarda che segno lasciano.
@@ -83,6 +86,48 @@ class StileMappaTest {
             assertEquals("$zoom $tag, non segnata", nonSegnata, segno(zoom, GRIGIO, tag))
         }
     }
+
+    @Test
+    fun `nessuna linea si confonde con il percorso o con la strada fatta`() {
+        val colori = elementi("line").map { it.colore("stroke") }.toSet()
+        assertTrue("$colori", colori.size > 10)
+        for (colore in colori) for (linea in listOf(ColoriApp.percorso, ColoriApp.stradaFatta)) {
+            assertTrue("%06X".format(colore), distanza(colore, linea) > 30)
+        }
+    }
+
+    @Test
+    fun `ogni scritta si legge, su qualunque terreno`() {
+        for (scritta in scritte) {
+            val quale = with(scritta) { "${getAttribute("k")} ${getAttribute("fill")} su ${getAttribute("stroke")}" }
+            // Intorno alle lettere c'è un bordo chiaro, che le stacca da quello che c'è sotto.
+            assertTrue(quale, contrasto(scritta.colore("fill"), scritta.colore("stroke")) >= 4.5)
+            assertTrue(quale, scritta.numero("stroke-width") >= 2)
+            assertTrue(quale, scritta.numero("font-size") >= 9)
+        }
+    }
+
+    @Test
+    fun `i numeri dei sentieri, che si ripetono, lasciano il posto ai nomi`() {
+        val numeri = scritte.single { it.getAttribute("k") == "ref_hike" }
+        for (posto in listOf("alpine_hut", "wilderness_hut", "peak|volcano", "saddle|yes", "village", "hamlet|suburb|quarter", "water")) {
+            val nomi = scritte.filter { it.getAttribute("k") == "name" && it.dentro(posto) }
+            assertTrue(posto, nomi.isNotEmpty() && nomi.all { it.numero("priority") > numeri.numero("priority") })
+        }
+    }
+
+    private val documento = StileMappa.apri("sentieri.xml").use { DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(it) }
+    private val scritte = elementi("caption") + elementi("pathText")
+
+    private fun elementi(nome: String) = documento.getElementsByTagName(nome).let { n -> List(n.length) { n.item(it) as Element } }
+
+    private fun Element.numero(nome: String) = getAttribute(nome).toFloat()
+
+    private fun Element.colore(nome: String) = getAttribute(nome).takeLast(6).toInt(16)
+
+    /** Vero se vale per questo tipo di posto. */
+    private fun Element.dentro(posto: String) =
+        generateSequence(parentNode) { it.parentNode }.any { it is Element && it.getAttribute("v") == posto }
 
     private fun leggi() = RenderThemeFuture(
         AwtGraphicFactory.INSTANCE,

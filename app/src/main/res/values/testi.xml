@@ -166,7 +166,7 @@
     <string name="legenda_cai_e">E: escursionistico</string>
     <string name="legenda_cai_ee">EE: per esperti, da evitare</string>
     <string name="legenda_cai_eea">EEA: ferrate e tratti attrezzati, da evitare</string>
-    <string name="legenda_altri_colori">Gli altri colori dicono il tipo di itinerario, dal locale all\'internazionale.</string>
+    <string name="legenda_altri_itinerari">Altro itinerario segnato, senza difficoltà indicata</string>
     <string name="legenda_strade">Sentieri e strade</string>
     <string name="legenda_sentiero">Sentiero, anche senza difficoltà indicata</string>
     <string name="legenda_sentiero_t3">Sentiero difficile, T3 o T4: da evitare</string>

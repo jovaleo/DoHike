@@ -5,11 +5,12 @@ import org.mapsforge.core.graphics.CorruptedInputStreamException
 import org.mapsforge.core.graphics.TileBitmap
 import org.mapsforge.core.model.Tile
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
-import org.mapsforge.map.layer.cache.InMemoryTileCache
 import org.mapsforge.map.layer.cache.TileCache
 import org.mapsforge.map.layer.download.DownloadJob
 import org.mapsforge.map.layer.download.TileDownloadLayer
 import org.mapsforge.map.layer.download.tilesource.OnlineTileSource
+import org.mapsforge.map.layer.labels.LabelStore
+import org.mapsforge.map.layer.labels.TileBasedLabelStore
 import org.mapsforge.map.layer.renderer.DatabaseRenderer
 import org.mapsforge.map.layer.renderer.RendererJob
 import org.mapsforge.map.layer.renderer.TileRendererLayer
@@ -32,6 +33,9 @@ interface FonteImmagini {
      * Chi lo riceve lo libera con decrementRefCount.
      */
     val strati: List<(Tile) -> TileBitmap?>
+
+    /** I nomi da scrivere sopra ai quadrati già disegnati, se non sono già lì. */
+    val nomi: LabelStore? get() = null
 
     fun chiudi() = Unit
 }
@@ -91,13 +95,12 @@ class FonteOnline(base: TileDownloadLayer, sentieri: TileDownloadLayer) : FonteI
 class FonteSalvata(private val strato: TileRendererLayer, private val schermo: DisplayModel) : FonteImmagini {
 
     override val scritta = R.string.fonti_mappa_salvata
-    // Uno alla volta: i nomi a cavallo di due quadrati dipendono da quelli già disegnati.
     override val insieme = 1
 
-    private val memoria = InMemoryTileCache(QUADRATI)
+    override val nomi = TileBasedLabelStore(QUADRATI)
     private val tema = strato.renderThemeFuture.also { it.incrementRefCount() }
     private val pittore =
-        DatabaseRenderer(strato.mapDataStore, AndroidGraphicFactory.INSTANCE, memoria, null, true, false, null)
+        DatabaseRenderer(strato.mapDataStore, AndroidGraphicFactory.INSTANCE, null, nomi, false, true, null)
 
     override val strati: List<(Tile) -> TileBitmap?> = listOf(
         { quadrato ->
@@ -106,10 +109,7 @@ class FonteSalvata(private val strato: TileRendererLayer, private val schermo: D
         },
     )
 
-    override fun chiudi() {
-        memoria.destroy()
-        tema.decrementRefCount()
-    }
+    override fun chiudi() = tema.decrementRefCount()
 
     private companion object {
         const val QUADRATI = 64

@@ -26,6 +26,7 @@ import org.mapsforge.core.model.Tile
 import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.layer.Layer
+import org.mapsforge.map.layer.labels.LabelStore
 import org.mapsforge.map.model.DisplayModel
 import java.io.File
 import java.io.IOException
@@ -108,7 +109,7 @@ class ImmaginePercorso(
         tela.save()
         tela.clipRect(0, 0, vista.larghezza, vista.altezza)
         for (strato in fonte.strati) disegnaQuadrati(tela, vista, strato, fonte.insieme, annullato)
-        disegnaStrati(tela, vista, percorso, segni)
+        disegnaStrati(tela, vista, fonte.nomi, percorso, segni)
         tela.restore()
         tela.drawBitmap(numeri, 0f, vista.altezza.toFloat(), null)
         return immagine
@@ -146,8 +147,8 @@ class ImmaginePercorso(
         }
     }
 
-    /** Impianti, percorso e punti, con gli stessi disegni della mappa sullo schermo. */
-    private fun disegnaStrati(tela: Canvas, vista: Inquadratura, percorso: Percorso, segni: List<Punto>) {
+    /** Impianti, percorso, nomi e punti, con gli stessi disegni della mappa sullo schermo. */
+    private fun disegnaStrati(tela: Canvas, vista: Inquadratura, nomi: LabelStore?, percorso: Percorso, segni: List<Punto>) {
         val scala = vista.lato.toDouble() / schermo.tileSize
         val angolo = Point(vista.sinistra / scala, vista.alto / scala)
         val zoom = vista.zoom.toByte()
@@ -161,6 +162,7 @@ class ImmaginePercorso(
         val strati = buildList<Layer> {
             add(StratoImpianti(activity))
             addAll(lineePercorso(activity).onEach { it.addPoints(percorso.punti.map { p -> p.punto.suMappa() }) })
+            add(StratoNomi(activity, nomi))
             add(StratoTappe(activity, {}, {}, {}).also { it.mostra(segni) })
         }
         tela.save()
