@@ -66,6 +66,9 @@ class MappaActivity : Activity(), LocationListener {
     private var ultimaPosizione: LatLong? = null
     private var oraUltimoGps: Long? = null
 
+    /** Con quale tema sono fatti i riquadri che si vedono. */
+    private var temaScuro = false
+
     /** Se è vero la mappa resta centrata su chi cammina, finché non la si sposta a mano. */
     private var segui = false
         set(valore) {
@@ -81,12 +84,14 @@ class MappaActivity : Activity(), LocationListener {
         override fun run() {
             mappa.layerManager.redrawLayers()
             uscite.mostraStato()
+            if (hasWindowFocus()) seguiTema()
             mappa.postDelayed(this, DIECI_SECONDI)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        temaScuro = resources.configuration.isNightModeActive
         setContentView(R.layout.schermata_mappa)
 
         gps = getSystemService(LocationManager::class.java)
@@ -138,6 +143,16 @@ class MappaActivity : Activity(), LocationListener {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         disponiPannello(newConfig)
+        seguiTema()
+    }
+
+    /**
+     * I riquadri prendono i colori del tema quando si creano: se il telefono lo cambia si rifà la schermata.
+     * Non a metà di uno scaricamento, che andrebbe ricominciato: in quel caso si aspetta la fine.
+     */
+    private fun seguiTema() {
+        val cambiato = resources.configuration.isNightModeActive != temaScuro
+        if (cambiato && !mappe.staScaricando && !pianifica.staScaricando) recreate()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

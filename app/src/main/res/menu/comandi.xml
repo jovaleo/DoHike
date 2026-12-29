@@ -4,22 +4,22 @@
     <item
         android:id="@+id/menu_registra"
         android:icon="@drawable/ic_registra"
-        android:iconTint="@color/verde"
+        android:iconTint="@color/accento"
         android:title="@string/registra_uscita" />
     <!-- Serve quando la barra di ricerca lascia il posto all'uscita. -->
     <item
         android:id="@+id/menu_cerca"
         android:icon="@drawable/ic_cerca"
-        android:iconTint="@color/verde"
+        android:iconTint="@color/accento"
         android:title="@string/cerca_posto" />
     <item
         android:id="@+id/menu_mappe"
         android:icon="@drawable/ic_mappe"
-        android:iconTint="@color/verde"
+        android:iconTint="@color/accento"
         android:title="@string/mappe" />
     <item
         android:id="@+id/menu_google_maps"
         android:icon="@drawable/ic_satellite"
-        android:iconTint="@color/verde"
+        android:iconTint="@color/accento"
         android:title="@string/google_maps" />
 </menu>

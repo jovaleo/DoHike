@@ -42,7 +42,8 @@
                     android:layout_height="48dp"
                     android:background="@drawable/sfondo_barra"
                     android:elevation="4dp"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:theme="@android:style/ThemeOverlay.Material.Light">
 
                     <TextView
                         android:id="@+id/barra_cerca"
@@ -58,7 +59,7 @@
                         android:maxLines="1"
                         android:paddingHorizontal="16dp"
                         android:text="@string/cerca_posto"
-                        android:textColor="@color/testo_secondario"
+                        android:textColor="@color/testo_barra"
                         android:textSize="16sp" />
 
                     <ImageButton
@@ -107,14 +108,14 @@
                             android:layout_height="48dp"
                             android:contentDescription="@string/scatta_foto"
                             android:src="@drawable/ic_foto"
-                            android:tint="@color/verde" />
+                            android:tint="@color/accento" />
 
                         <Button
                             android:id="@+id/chiudi_uscita"
                             style="?android:attr/borderlessButtonStyle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/verde" />
+                            android:textColor="@color/accento" />
                     </LinearLayout>
 
                     <!-- Quanto manca, o che cosa non va: compare durante l'uscita. -->

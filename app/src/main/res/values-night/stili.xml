@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base" parent="android:Theme.Material.NoActionBar" />
+
+    <!-- Nero su nero non si capirebbe dove finiscono: finestre e menu hanno un bordo sottile. -->
+    <style name="Finestra" parent="android:ThemeOverlay.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/sfondo_finestra</item>
+    </style>
+    <style name="Menu" parent="android:Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/sfondo_menu</item>
+    </style>
+</resources>

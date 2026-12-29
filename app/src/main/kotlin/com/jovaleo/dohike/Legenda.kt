@@ -124,7 +124,7 @@ class Legenda(private val activity: Activity) {
 
     private fun LinearLayout.titolo(testo: Int) = scritta(testo).apply {
         setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setTextColor(activity.getColor(R.color.verde))
+        setTextColor(activity.getColor(R.color.accento))
         setPadding(0, dp(12), 0, dp(4))
     }
 
@@ -146,6 +146,7 @@ class Legenda(private val activity: Activity) {
         }
         val disegno = ImageView(activity).apply {
             setImageDrawable(segno)
+            setBackgroundResource(R.drawable.fondo_segno)
             scaleType = if (segno is Linea) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
         }
         riga.addView(disegno, LinearLayout.LayoutParams(dp(56), dp(24)))

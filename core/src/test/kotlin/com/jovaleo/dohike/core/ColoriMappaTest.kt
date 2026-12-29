@@ -27,7 +27,7 @@ class ColoriMappaTest {
     fun `nessun itinerario si confonde con il percorso o con la strada fatta, nemmeno sui bordi`() {
         for ((tipo, colore) in ITINERARI) for (altro in ALTRI) for (parte in 0..100) {
             val punto = mescola(colore, altro, parte / 100.0)
-            for (linea in listOf(ColoriApp.percorso, ColoriApp.stradaFatta)) {
+            for (linea in ColoriApp.CHIARI.linee) {
                 assertTrue("$tipo, ${scritto(punto)}", distanza(sentiero(punto), linea) > 40)
             }
         }
@@ -35,7 +35,7 @@ class ColoriMappaTest {
 
     @Test
     fun `qualunque colore abbiano le mappe, di viola resta solo il percorso`() {
-        val viola = tinta(ColoriApp.percorso)
+        val viola = tinta(ColoriApp.CHIARI["percorso"])
         for (colore in TUTTI) for ((mappa, dopo) in listOf("base" to base(colore), "sentieri" to sentiero(colore))) {
             if (differenza(dopo) < 40) continue // quasi grigio o quasi bianco: non sembra una linea
             val lontano = abs(tinta(dopo) - viola).let { minOf(it, 360 - it) }

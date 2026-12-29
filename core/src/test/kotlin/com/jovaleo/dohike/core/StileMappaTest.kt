@@ -91,7 +91,7 @@ class StileMappaTest {
     fun `nessuna linea si confonde con il percorso o con la strada fatta`() {
         val colori = elementi("line").map { it.colore("stroke") }.toSet()
         assertTrue("$colori", colori.size > 10)
-        for (colore in colori) for (linea in listOf(ColoriApp.percorso, ColoriApp.stradaFatta)) {
+        for (colore in colori) for (linea in ColoriApp.CHIARI.linee) {
             assertTrue("%06X".format(colore), distanza(colore, linea) > 30)
         }
     }
