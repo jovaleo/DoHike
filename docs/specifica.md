@@ -9,7 +9,7 @@ Un'app Android personale per camminare sui sentieri. La funzione centrale: si to
 Due punti fermi:
 
 - **Solo a piedi.** Niente scelta tra bici, auto e piedi: regole di calcolo e tempi sono sempre quelli di chi cammina.
-- **Uso personale.** Si installa dalle release di GitHub, non dal Play Store.
+- **Uso personale.** Si installa dalle release di GitHub, non dal Play Store. Il codice è open source, con licenza MIT.
 
 ## Mappe e sentieri
 
@@ -32,7 +32,8 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 - **Pulsanti:** sulla mappa restano solo quelli che servono spesso: in basso a sinistra il menu e le frecce per annullare e rimettere un cambiamento, che compaiono quando servono, a destra la propria posizione e, se la mappa è girata, la bussola. Il menu apre registrazione, mappe e Google Maps e, quando la barra in alto non c'è, la ricerca. Tenendo premuto un pulsante compare che cosa fa.
 - **Tasto indietro:** chiude prima i dettagli del percorso o l'uscita che si riguarda, e solo dopo esce dall'app.
 - **Spazio:** la posizione, i posti cercati e i percorsi si centrano nella parte di mappa che barra e pannello lasciano libera. Se il pannello copre il punto appena toccato, la mappa si sposta.
-- **Primo avvio:** un messaggio spiega come si sceglie un percorso.
+- **Primo avvio:** si accetta l'avvertenza, che dice che l'app può sbagliare e che ognuno la usa a proprio rischio e pericolo; chi non accetta esce. Poi un messaggio spiega come si sceglie un percorso.
+- **Note legali:** da «Mappe» si rileggono, anche senza rete, l'avvertenza e i testi delle licenze di DoHike e delle parti di cui è fatta.
 - **Permessi:** si chiedono quando servono. Se la posizione è spenta, o il permesso è stato negato due volte, l'app lo dice e porta alle impostazioni.
 
 ## Calcolo del percorso

@@ -35,6 +35,9 @@ class Mappe(
     private var finestra: AlertDialog? = null
     private var scaricamento: AtomicBoolean? = null
 
+    /** Si aprono dallo stesso elenco delle mappe. */
+    val noteLegali = NoteLegali(activity, memoria)
+
     /** La mappa disegnata dal telefono, se la si sta usando. */
     private var salvata: TileRendererLayer? = null
 
@@ -57,6 +60,7 @@ class Mappe(
         scaricamento?.set(true)
         scaricamento = null
         finestra?.dismiss()
+        noteLegali.chiudi()
         lavori.shutdown()
     }
 
@@ -127,6 +131,7 @@ class Mappe(
         righe += activity.getString(R.string.legenda) to {
             finestra = Legenda(activity).apri(mappaSalvata = salvata != null)
         }
+        righe += activity.getString(R.string.note_legali) to { noteLegali.apriElenco() }
         apri(
             AlertDialog.Builder(activity)
                 .setTitle(R.string.mappe)

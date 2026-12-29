@@ -115,6 +115,7 @@ class MappaActivity : Activity(), LocationListener {
         spiegaPulsanti(findViewById(R.id.comandi))
         // Se l'app si era chiusa durante un'uscita si torna a seguire chi cammina.
         segui = savedInstanceState?.getBoolean(SEGUI) ?: uscite.inCorso
+        mappe.noteLegali.chiediDiAccettare()
     }
 
     override fun onResume() {

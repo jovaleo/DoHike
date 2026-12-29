@@ -5,6 +5,16 @@ App Android personale per camminare sui sentieri: percorsi calcolati lungo i sen
 - Specifica: [docs/specifica.md](docs/specifica.md)
 - Istruzioni per Claude Code: [CLAUDE.md](CLAUDE.md)
 
+## Avvertenza
+
+DoHike è un'app personale e gratuita, data così com'è, senza garanzie.
+
+Percorsi, difficoltà, tempi, meteo e posizione possono essere sbagliati o non aggiornati. Un sentiero può essere chiuso o franato, e il telefono può scaricarsi o perdere il segnale.
+
+L'app è un aiuto in più: non sostituisce carta, segnavia, preparazione e prudenza.
+
+Sei tu a valutare se un percorso è adatto a te e alle condizioni del momento, e usi l'app a tuo rischio e pericolo. Nei limiti consentiti dalla legge, gli autori non sono responsabili se ti perdi, ti fai male o ci sono altri danni, a te o ad altri.
+
 ## Installare l'app
 
 Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.apk` e aprilo. Gli aggiornamenti si installano sopra la versione precedente e i dati restano.
@@ -14,6 +24,10 @@ Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.
 Le modifiche si chiedono a Claude dal telefono; a ogni merge su `main` GitHub Actions costruisce e firma l'APK e lo pubblica in una release.
 
 La chiave di firma non sta nel repository. Servono due segreti (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_BASE64`, la chiave scritta come testo, e `ANDROID_KEYSTORE_PASSWORD`, la sua password.
+
+## Licenza
+
+Il codice di DoHike è open source, con licenza [MIT](LICENSE). Le parti di altri tengono la loro: BRouter (MIT), Mapsforge (LGPL 3), AndroidSVG e Kotlin (Apache 2.0), i dati ricavati da OpenStreetMap (ODbL 1.0). Si leggono tutte nell'app, in Mappe > Note legali.
 
 ## Da dove vengono le mappe
 

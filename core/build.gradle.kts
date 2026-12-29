@@ -21,3 +21,15 @@ dependencies {
     // Disegna la mappa senza Android, per provare lo stile: la stessa versione che usa l'app.
     testImplementation("org.mapsforge:mapsforge-map-awt:0.25.0")
 }
+
+// L'app mostra anche la sua licenza e quella di BRouter: si prendono da dove stanno, senza farne una copia.
+tasks.processResources {
+    from("../LICENSE") {
+        into("licenze")
+        rename { "dohike.txt" }
+    }
+    from("../brouter/LICENSE") {
+        into("licenze")
+        rename { "brouter.txt" }
+    }
+}
