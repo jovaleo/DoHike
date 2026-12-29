@@ -27,6 +27,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Toast
+import com.jovaleo.dohike.core.ArchivioZone
 import com.jovaleo.dohike.core.GoogleMaps
 import com.jovaleo.dohike.core.Punto
 import org.mapsforge.core.graphics.Style
@@ -42,6 +43,7 @@ import org.mapsforge.map.layer.overlay.Marker
 import org.mapsforge.map.scalebar.DefaultMapScaleBar
 import org.mapsforge.map.scalebar.MapScaleBar
 import org.mapsforge.map.view.InputListener
+import java.io.File
 
 /** La schermata principale: la mappa con i sentieri e la posizione di chi cammina. */
 class MappaActivity : Activity(), LocationListener {
@@ -98,16 +100,19 @@ class MappaActivity : Activity(), LocationListener {
         memoria = getSharedPreferences("mappa", Context.MODE_PRIVATE)
         mappa = findViewById(R.id.mappa)
         vista = Vista(this, mappa)
+        // Si riscaricano: non devono finire nella copia di sicurezza di Android.
+        val datiSentieri = ArchivioZone(File(noBackupFilesDir, "zone"))
         pulsantePosizione = findViewById(R.id.pulsante_posizione)
 
-        pianifica =
-            PianificaPercorso(this, mappa, findViewById(R.id.pannello), indietro, vista::scopri, { file }) { immagine }
+        pianifica = PianificaPercorso(
+            this, mappa, findViewById(R.id.pannello), datiSentieri, indietro, vista::scopri, { file },
+        ) { immagine }
         file = FileGpx(this) { percorso ->
             pianifica.mostraImportato(percorso)
             inquadra(percorso.punti.map { it.punto })
         }
         uscite = Uscite(this, file, indietro, ::inquadra, ::tieniAlCentro, pianifica::segnaDoveSono)
-        preparaMappa()
+        preparaMappa(datiSentieri)
         pianifica.riprendi()
         uscite.riprendi(savedInstanceState)
         disponiPannello(resources.configuration)
@@ -188,7 +193,7 @@ class MappaActivity : Activity(), LocationListener {
 
     // Mappa
 
-    private fun preparaMappa() {
+    private fun preparaMappa(datiSentieri: ArchivioZone) {
         mappa.setBuiltInZoomControls(false)
         mappa.mapScaleBar.isVisible = true
         mappa.mapScaleBar.scaleBarPosition = MapScaleBar.ScaleBarPosition.TOP_LEFT
@@ -211,7 +216,7 @@ class MappaActivity : Activity(), LocationListener {
         mappa.addLayer(pianifica.segni)
         mappa.addLayer(uscite.foto)
         mappa.addLayer(segnoPosizione)
-        mappe = Mappe(this, mappa, strati, memoria)
+        mappe = Mappe(this, mappa, strati, memoria, datiSentieri)
         immagine = ImmaginePercorso(this, mappa.model.displayModel, mappe::fonte)
         rotazione = Rotazione(mappa, findViewById(R.id.pulsante_bussola))
 

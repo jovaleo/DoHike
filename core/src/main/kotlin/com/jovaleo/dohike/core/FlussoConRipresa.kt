@@ -3,7 +3,6 @@ package com.jovaleo.dohike.core
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Legge un file da internet e, se la rete cade, si ricollega e continua da dove era.
@@ -20,10 +19,17 @@ class FlussoConRipresa(
 
     private var collegamento: HttpURLConnection? = null
     private var flusso: InputStream? = null
-    private var totale = -1L
+
+    /** Quanti byte sono in tutto: negativo finché non si comincia a leggere, o se il server non lo dice. */
+    var totale = -1L
+        private set
 
     /** Quanti byte sono arrivati finora. */
     var letti = 0L
+        private set
+
+    /** Di quando è il file sul server, in millisecondi: zero finché non si comincia a leggere, o se il server non lo dice. */
+    var modificato = 0L
         private set
 
     override fun read(): Int {
@@ -51,12 +57,8 @@ class FlussoConRipresa(
     }
 
     private fun collega(): InputStream {
-        val nuovo = URL(indirizzo).openConnection() as HttpURLConnection
+        val nuovo = collegamento(indirizzo)
         collegamento = nuovo
-        nuovo.connectTimeout = 15_000
-        nuovo.readTimeout = 30_000
-        nuovo.setRequestProperty("User-Agent", "DoHike (app personale per Android)")
-        nuovo.setRequestProperty("Accept-Encoding", "identity")
         if (letti > 0) nuovo.setRequestProperty("Range", "bytes=$letti-")
 
         val risposta = nuovo.responseCode
@@ -69,6 +71,7 @@ class FlussoConRipresa(
         val lunghezza = nuovo.contentLengthLong
         if (letti == 0L) {
             totale = lunghezza
+            modificato = nuovo.lastModified
         } else if (lunghezza >= 0 && letti + lunghezza != totale) {
             throw Rifiutato("Il file sul server è cambiato")
         }

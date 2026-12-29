@@ -1,5 +1,8 @@
 package com.jovaleo.dohike.core
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -7,6 +10,8 @@ import kotlin.time.DurationUnit
 
 /** Come si scrivono distanze, dislivelli e tempi nelle schermate. Il numero non va mai a capo senza la sua unità. */
 object Testi {
+
+    private val GIORNO = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ITALIAN)
 
     /** Per esempio "850 m" o "7,8 km". */
     fun distanza(metri: Double): String = unito(
@@ -44,6 +49,9 @@ object Testi {
         if (byte < 1_000_000_000) "${maxOf(1, (byte / 1_000_000.0).roundToInt())} MB"
         else String.format(Locale.ITALY, "%.1f GB", byte / 1_000_000_000.0),
     )
+
+    /** Per esempio "4 dicembre 2026". */
+    fun giorno(quando: Instant, fuso: ZoneId = ZoneId.systemDefault()): String = unito(GIORNO.format(quando.atZone(fuso)))
 
     /** Con lo spazio che non lascia andare a capo. */
     private fun unito(testo: String) = testo.replace(' ', '\u00A0')

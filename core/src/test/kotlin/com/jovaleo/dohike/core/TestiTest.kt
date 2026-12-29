@@ -2,6 +2,8 @@ package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -35,6 +37,13 @@ class TestiTest {
         scritto("81 MB", Testi.peso(80_619_433))
         scritto("1 MB", Testi.peso(1000))
         scritto("1,5 GB", Testi.peso(1_461_000_000))
+    }
+
+    @Test
+    fun `il giorno è quello di chi legge`() {
+        val roma = ZoneId.of("Europe/Rome")
+        scritto("4 dicembre 2026", Testi.giorno(Instant.parse("2026-12-04T03:31:43Z"), roma))
+        scritto("1 gennaio 2027", Testi.giorno(Instant.parse("2026-12-31T23:30:00Z"), roma))
     }
 
     /** Lo spazio tra il numero e l'unità è di quelli che non lasciano andare a capo. */

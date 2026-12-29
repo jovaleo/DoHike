@@ -95,13 +95,24 @@
     <string name="italia_nord">Italia Nord, con quasi tutta la Toscana</string>
     <string name="italia_sud">Italia Sud, dalla Maremma in giù</string>
     <string name="scarica_mappa">Scarica %1$s (%2$s)</string>
-    <string name="elimina_mappa">Elimina %1$s (%2$s)</string>
+    <string name="dati_sentieri">Dati dei sentieri, per calcolare i percorsi</string>
+    <string name="sul_telefono">Sul telefono: %1$s, %2$s</string>
+    <string name="controllo_versione">Controllo se c\'è una versione nuova…</string>
+    <string name="versione_ultima">È la versione più nuova.</string>
+    <string name="versione_senza_rete">Per sapere se c\'è una versione nuova serve la rete.</string>
+    <string name="versione_nuova">C\'è una versione nuova</string>
+    <string name="versione_da_scaricare">Nuova: %1$s, %2$s da scaricare</string>
+    <string name="quando_aggiornare">Quella che hai non scade: aggiornala quando vuoi, meglio con il Wi-Fi. Finché la nuova non è completa resta quella.</string>
+    <string name="aggiorna">Aggiorna</string>
+    <string name="aggiornata">Aggiornamento finito.</string>
+    <string name="non_aggiornata">Non riesco a scaricare la versione nuova: resta quella di prima. Controlla la rete e riprova.</string>
+    <string name="dati_troppo_nuovi">Per questi dati serve una versione più nuova di DoHike: prima aggiorna l\'app.</string>
     <string name="scaricare_mappa">Sono %1$s da scaricare e %2$s occupati sul telefono. Usa il Wi-Fi e tieni aperta l\'app finché non ha finito.</string>
     <string name="scarico_mappa">Scarico la mappa: %1$s di %2$s. Tieni aperta l\'app.</string>
     <string name="mappa_pronta">Mappa pronta: funziona anche senza rete.</string>
     <string name="mappa_non_scaricata">Non riesco a scaricare la mappa. Controlla la rete e riprova.</string>
     <string name="mappa_illeggibile">Mappa illeggibile: eliminala e riscaricala.</string>
-    <string name="poco_spazio">Non c\'è abbastanza spazio sul telefono.</string>
+    <string name="poco_spazio">Non c\'è abbastanza spazio sul telefono: ne serve %1$s.</string>
     <string name="eliminare_mappa">Eliminare dal telefono la mappa %1$s?</string>
 
     <string name="tocca_partenza">Tocca la mappa dove vuoi partire e poi dove vuoi arrivare: il percorso passa dai sentieri.</string>
