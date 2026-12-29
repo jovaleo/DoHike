@@ -91,6 +91,8 @@ jobs:
           mkdir -p pubblica
           cp app/build/outputs/apk/release/app-release.apk "pubblica/DoHike-1.0.${{ github.run_number }}.apk"
 
+      # L'app riconosce le versioni nuove dal nome del tag e scarica il file con questo nome:
+      # se cambiano, le app già installate non si aggiornano più.
       - name: Pubblica la release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2

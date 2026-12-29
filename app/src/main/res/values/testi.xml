@@ -115,6 +115,11 @@
     <string name="poco_spazio">Non c\'è abbastanza spazio sul telefono: ne serve %1$s.</string>
     <string name="eliminare_mappa">Eliminare dal telefono la mappa %1$s?</string>
 
+    <string name="versione_uscita">È uscita una versione nuova</string>
+    <string name="scaricare_versione">Vuoi scaricare DoHike %1$s?\nAdesso hai la %2$s.</string>
+    <string name="scarico_versione">Scarico DoHike %1$s: %2$d%%</string>
+    <string name="versione_non_installabile">Non riesco ad aprire l\'installazione.</string>
+
     <string name="tocca_partenza">Tocca la mappa dove vuoi partire e poi dove vuoi arrivare: il percorso passa dai sentieri.</string>
     <string name="ho_capito">Ho capito</string>
     <string name="tocca_arrivo">Partenza scelta. Ora tocca l\'arrivo.</string>

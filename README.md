@@ -17,7 +17,7 @@ Sei tu a valutare se un percorso è adatto a te e alle condizioni del momento, e
 
 ## Installare l'app
 
-Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.apk` e aprilo. Gli aggiornamenti si installano sopra la versione precedente e i dati restano.
+Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.apk` e aprilo. Poi è l'app a dire quando esce una versione nuova e, se vuoi, a scaricarla: si installa sopra quella di prima e i dati restano.
 
 ## Come si sviluppa
 

@@ -36,6 +36,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 - **Tasto indietro:** chiude prima i dettagli del percorso o l'uscita che si riguarda, e solo dopo esce dall'app.
 - **Spazio:** la posizione, i posti cercati e i percorsi si centrano nella parte di mappa che barra e pannello lasciano libera. Se il pannello copre il punto appena toccato, la mappa si sposta.
 - **Primo avvio:** si accetta l'avvertenza, che dice che l'app può sbagliare e che ognuno la usa a proprio rischio e pericolo; chi non accetta esce. Poi un messaggio spiega come si sceglie un percorso.
+- **Versioni nuove di DoHike:** quando si apre l'app o ci si torna, se c'è la rete, l'app guarda se su GitHub è uscita una release più nuova e chiede se scaricarla. Con «Non ora» non lo richiede fino al giorno dopo, a meno che ne esca un'altra. Finito lo scaricamento si apre la finestra di Android che installa la versione nuova sopra quella di prima, e i dati restano; la prima volta bisogna permettere a DoHike di installare app. Per aggiornarla Android chiude l'app, quindi durante un'uscita o un altro scaricamento non lo chiede.
 - **Note legali:** da «Mappe» si rileggono, anche senza rete, l'avvertenza e i testi delle licenze di DoHike e delle parti di cui è fatta.
 - **Permessi:** si chiedono quando servono. Se la posizione è spenta, o il permesso è stato negato due volte, l'app lo dice e porta alle impostazioni.
 

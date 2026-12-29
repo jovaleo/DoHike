@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Per aggiornarsi: l'app non passa dal Play Store. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".DoHikeApp"
@@ -33,7 +35,7 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
-        <!-- Le altre app leggono solo l'immagine che si condivide con loro. -->
+        <!-- Le altre app leggono solo l'immagine che si condivide con loro, e Android l'APK da installare. -->
         <provider
             android:name=".CartellaCondivisa"
             android:authorities="com.jovaleo.dohike.condivisi"
