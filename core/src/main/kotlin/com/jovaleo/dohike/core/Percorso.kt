@@ -41,4 +41,49 @@ data class Percorso(
      */
     fun distanzaDalleTappe(tappe: List<Punto>): Double =
         tappe.maxOf { tappa -> punti.minOf { it.punto.distanzaDa(tappa) } }
+
+    /**
+     * Dove stanno le tappe lungo il percorso, in metri dalla partenza.
+     *
+     * La prima è all'inizio e l'ultima alla fine. Dove la strada passa due volte dallo stesso posto vale il
+     * passaggio che rispetta l'ordine delle tappe: tra tutti i modi di metterle in fila si prende quello che
+     * le lascia più vicine al percorso.
+     */
+    fun metriDelleTappe(tappe: List<Punto>): List<Double> {
+        if (tappe.isEmpty()) return emptyList()
+        val fine = punti.last().distanzaM
+        val tratti = punti.zipWithNext { a, b -> Tratto(a.punto, b.punto) }
+        if (tappe.size <= 2 || tratti.isEmpty()) return tappe.indices.map { if (it == 0) 0.0 else fine }
+
+        val vicini = tappe.subList(1, tappe.lastIndex).map { tappa -> tratti.map { it.piuVicino(tappa) } }
+        // Per ogni tappa e ogni tratto: il tratto migliore fin lì, e quanto costa la fila che ci arriva.
+        var costi = DoubleArray(tratti.size)
+        val migliori = vicini.map { distanze ->
+            val nuovi = DoubleArray(tratti.size)
+            val scelti = IntArray(tratti.size)
+            for (i in tratti.indices) {
+                val qui = costi[i] + distanze[i].lontanoM
+                val meglioPrima = i > 0 && nuovi[i - 1] <= qui
+                nuovi[i] = if (meglioPrima) nuovi[i - 1] else qui
+                scelti[i] = if (meglioPrima) scelti[i - 1] else i
+            }
+            costi = nuovi
+            scelti
+        }
+        val quali = IntArray(vicini.size)
+        var entro = tratti.lastIndex
+        for (k in vicini.indices.reversed()) {
+            entro = migliori[k][entro]
+            quali[k] = entro
+        }
+        var ultimo = 0.0
+        val inMezzo = vicini.mapIndexed { k, distanze ->
+            val da = punti[quali[k]].distanzaM
+            val posto = da + (punti[quali[k] + 1].distanzaM - da) * distanze[quali[k]].parte
+            // Due tappe sullo stesso tratto dritto: la seconda non può venire prima.
+            ultimo = maxOf(ultimo, posto)
+            ultimo
+        }
+        return listOf(0.0) + inMezzo + fine
+    }
 }

@@ -47,7 +47,6 @@ class Uscite(
     private val stato: TextView = activity.findViewById(R.id.stato_uscita)
     private val chiudi: Button = activity.findViewById(R.id.chiudi_uscita)
     private val scatta: View = activity.findViewById(R.id.scatta_foto)
-    private val barra: View = activity.findViewById(R.id.barra)
 
     private val archivio = Registrazione.archivio(activity)
     private val batteria = Batteria(activity)
@@ -85,7 +84,6 @@ class Uscite(
 
     init {
         scatta.setOnClickListener { scatta() }
-        activity.findViewById<View>(R.id.pulsante_uscite).setOnClickListener { mostraElenco() }
         Registrazione.alCambio = alCambio
         Registrazione.alSegnale = alSegnale
     }
@@ -201,9 +199,7 @@ class Uscite(
     private fun aggiorna() {
         val inCorso = Registrazione.traccia
         val traccia = inCorso ?: guardata?.traccia
-        // Il riquadro prende il posto della barra di ricerca, che passa nel menu.
         riquadro.visibility = if (traccia == null) View.GONE else View.VISIBLE
-        barra.visibility = if (traccia == null) View.VISIBLE else View.GONE
         scatta.visibility = if (inCorso != null) View.VISIBLE else View.GONE
         foto.mostra(traccia?.foto.orEmpty())
         strato.clear()
@@ -356,7 +352,8 @@ class Uscite(
 
     // Archivio
 
-    private fun mostraElenco() {
+    /** Le uscite salvate, da riguardare; da qui si importa anche un file GPX. */
+    fun mostraElenco() {
         lavori.execute {
             val uscite = archivio.elenco()
             activity.runOnUiThread { if (!activity.isDestroyed) apriElenco(uscite) }

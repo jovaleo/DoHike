@@ -28,10 +28,10 @@ class RiquadriTest {
     }
 
     @Test
-    fun `la mappa, la barra di ricerca e i pulsanti restano quelli del tema chiaro`() {
+    fun `la mappa e i pulsanti restano quelli del tema chiaro`() {
         val fissi = listOf(
             "verde", "percorso", "percorso_ignoto", "bordo_percorso", "blu_posizione", "alone_posizione", "alone_tappa",
-            "partenza", "arrivo", "impianti", "velo_barra", "testo_barra", "sfondo_fonti", "testo_fonti",
+            "partenza", "arrivo", "impianti", "velo_barra", "sfondo_fonti", "testo_fonti",
         )
         for (nome in fissi) assertEquals(nome, ColoriApp.CHIARI[nome], ColoriApp.SCURI[nome])
     }

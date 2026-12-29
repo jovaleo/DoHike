@@ -14,7 +14,7 @@ import org.mapsforge.core.util.LatLongUtils
 import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.view.MapView
 
-/** Muove la mappa tenendo conto della barra in alto e del pannello, che ne coprono una parte. */
+/** Muove la mappa tenendo conto dei numeri dell'uscita, in alto, e del pannello, che ne coprono una parte. */
 class Vista(activity: Activity, private val mappa: MapView) {
 
     private val sopra: View = activity.findViewById(R.id.sopra_mappa)
@@ -57,7 +57,7 @@ class Vista(activity: Activity, private val mappa: MapView) {
             punti.maxOf { it.latitudine },
             punti.maxOf { it.longitudine },
         )
-        // Barra e pannello possono essere appena cambiati: si aspetta che abbiano preso posto.
+        // I riquadri possono essere appena cambiati: si aspetta che abbiano preso posto.
         mappa.post {
             val libera = libera
             val spazio = Dimension(maxOf(libera.width() - 2 * bordo, bordo), maxOf(libera.height() - 2 * bordo, bordo))
@@ -66,7 +66,7 @@ class Vista(activity: Activity, private val mappa: MapView) {
         }
     }
 
-    /** Se la barra o il pannello coprono il punto appena scelto, sposta la mappa quanto basta per vederlo. */
+    /** Se un riquadro copre il punto appena scelto, sposta la mappa quanto basta per vederlo. */
     fun scopri(punto: Punto) {
         mappa.post {
             val dove = mappa.mapViewProjection.toPixels(LatLong(punto.latitudine, punto.longitudine), true)

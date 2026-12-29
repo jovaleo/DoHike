@@ -28,50 +28,13 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <!-- La ricerca o, quando c'è un'uscita, i suoi numeri. La scala della mappa sta subito sotto. -->
+            <!-- I numeri dell'uscita, quando c'è. La scala della mappa sta subito sotto. -->
             <FrameLayout
                 android:id="@+id/in_alto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
                 android:padding="@dimen/margine">
-
-                <LinearLayout
-                    android:id="@+id/barra"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:background="@drawable/sfondo_barra"
-                    android:elevation="4dp"
-                    android:orientation="horizontal"
-                    android:theme="@android:style/ThemeOverlay.Material.Light">
-
-                    <TextView
-                        android:id="@+id/barra_cerca"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@drawable/tocco_barra"
-                        android:drawableStart="@drawable/ic_cerca"
-                        android:drawablePadding="12dp"
-                        android:drawableTint="@color/pulsante_posizione"
-                        android:ellipsize="end"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/cerca_posto"
-                        android:textColor="@color/testo_barra"
-                        android:textSize="16sp" />
-
-                    <ImageButton
-                        android:id="@+id/pulsante_uscite"
-                        android:layout_width="48dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
-                        android:background="?android:attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/uscite_salvate"
-                        android:src="@drawable/ic_uscite"
-                        android:tint="@color/pulsante_posizione" />
-                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/riquadro_uscita"
@@ -162,7 +125,7 @@
                     android:clipChildren="false"
                     android:orientation="horizontal">
 
-                    <!-- Apre registrazione, mappe e Google Maps: res/menu/comandi.xml. -->
+                    <!-- Apre registrazione, ricerca, uscite salvate, mappe e Google Maps: res/menu/comandi.xml. -->
                     <ImageButton
                         android:id="@+id/pulsante_menu"
                         style="@style/PulsanteTondo"
