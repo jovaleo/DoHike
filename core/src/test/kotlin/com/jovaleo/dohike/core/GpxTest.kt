@@ -17,8 +17,7 @@ class GpxTest {
         distanzaM = 2224.0,
         salitaM = 120.0,
         discesaM = 30.0,
-        senzaDifficolta = emptyList(),
-        difficolta = DifficoltaSac.T2,
+        pezzi = listOf(PezzoPercorso(0.0, 2224.0, Grado.T2)),
     )
 
     @Test
@@ -28,9 +27,10 @@ class GpxTest {
         assertEquals(2224.0, letto.distanzaM, 2.0)
         assertEquals(120.0, letto.salitaM, 0.1)
         assertEquals(30.0, letto.discesaM, 0.1)
-        assertNull(letto.difficolta)
-        assertEquals(listOf(letto.punti), letto.senzaDifficolta)
-        assertEquals(letto.distanzaM, letto.senzaDifficoltaM, 0.0)
+        // La difficoltà nel file non c'è: può essere tutto un sentiero da riconoscere.
+        assertNull(letto.grado)
+        assertEquals(listOf(PezzoPercorso(0.0, letto.distanzaM, Grado.IGNOTO, segnato = true)), letto.pezzi)
+        assertEquals(letto.punti, letto.puntiDi(letto.pezzi.single()))
     }
 
     @Test

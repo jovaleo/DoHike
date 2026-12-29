@@ -32,8 +32,17 @@
     <com.jovaleo.dohike.ProfiloView
         android:id="@+id/immagine_profilo"
         android:layout_width="match_parent"
-        android:layout_height="130dp"
+        android:layout_height="140dp"
         android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/immagine_chilometri"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:lineSpacingExtra="3dp"
+        android:textColor="@color/testo_pannello"
+        android:textSize="15sp" />
 
     <TextView
         android:id="@+id/immagine_fonti"

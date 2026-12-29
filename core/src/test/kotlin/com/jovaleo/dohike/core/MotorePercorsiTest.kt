@@ -74,8 +74,8 @@ class MotorePercorsiTest {
         val alpinistico = motore.calcola(tappe, DifficoltaSac.T6)
         assertEquals(normale, motore.calcola(tappe, DifficoltaSac.T2))
         assertTrue(normale.distanzaM > alpinistico.distanzaM + 1000)
-        assertEquals(DifficoltaSac.T2, normale.difficolta)
-        assertTrue(alpinistico.difficolta!! > DifficoltaSac.T2)
+        assertEquals(Grado.T2, normale.grado)
+        assertEquals(Impegno.DIFFICILE, alpinistico.grado?.impegno)
     }
 
     @Test
@@ -96,8 +96,21 @@ class MotorePercorsiTest {
     fun `misura i tratti senza difficolta indicata`() {
         val percorso = motore.calcola(listOf(stazzema, foceDiValli))
         // Quanti ne conta anche BRouter, sommando i tratti.
-        assertEquals(1806.0, percorso.senzaDifficoltaM, 1.0)
-        assertTrue(percorso.senzaDifficoltaM < percorso.distanzaM)
+        assertEquals(1806.0, percorso.ignoti.sumOf { it.lungoM }, 1.0)
+        assertTrue(percorso.ignoti.sumOf { it.lungoM } < percorso.distanzaM)
+    }
+
+    @Test
+    fun `i pezzi vanno dalla partenza all'arrivo, uno di seguito all'altro`() {
+        for (tappe in listOf(listOf(stazzema, foceDiValli), listOf(levigliani, levigliani.copy(latitudine = 44.0235)))) {
+            val percorso = motore.calcola(tappe)
+            assertEquals(0.0, percorso.pezzi.first().daM, 0.0)
+            assertEquals(percorso.punti.last().distanzaM, percorso.pezzi.last().aM, 0.0)
+            for ((prima, dopo) in percorso.pezzi.zipWithNext()) {
+                assertEquals(prima.aM, dopo.daM, 0.0)
+                assertTrue(prima.copy(daM = dopo.daM, aM = dopo.aM) != dopo)
+            }
+        }
     }
 
     @Test
@@ -108,19 +121,20 @@ class MotorePercorsiTest {
         val mulattiera = Punto(44.00022, 10.30772)
         val salita = Punto(44.02582, 10.31667)
         assertTrue(percorso.punti.passaDa(mulattiera) && percorso.punti.passaDa(salita))
-        assertTrue(percorso.senzaDifficolta.any { it.passaDa(mulattiera) })
-        assertFalse(percorso.senzaDifficolta.any { it.passaDa(salita) })
+        assertTrue(percorso.ignoti.any { percorso.puntiDi(it).passaDa(mulattiera) })
+        assertFalse(percorso.ignoti.any { percorso.puntiDi(it).passaDa(salita) })
     }
 
     @Test
     fun `tornando dalla stessa strada i pezzi senza difficolta restano separati`() {
         val giro = motore.calcola(listOf(stazzema, foceDiValli, stazzema))
-        for (pezzo in giro.senzaDifficolta) {
+        val ignoti = giro.ignoti.map(giro::puntiDi)
+        for (pezzo in ignoti) {
             // Punti uno dopo l'altro: altrimenti la linea salterebbe dall'andata al ritorno.
             val inizio = giro.punti.indexOf(pezzo.first())
             assertEquals(giro.punti.subList(inizio, inizio + pezzo.size), pezzo)
         }
-        val (andata, ritorno) = giro.senzaDifficolta.partition { it.last().distanzaM <= giro.distanzaM / 2 }
+        val (andata, ritorno) = ignoti.partition { it.last().distanzaM <= giro.distanzaM / 2 }
         fun metri(pezzi: List<List<PuntoPercorso>>) = pezzi.sumOf { it.last().distanzaM - it.first().distanzaM }
         assertTrue(metri(andata) > 0)
         assertEquals(metri(andata), metri(ritorno), 5.0)

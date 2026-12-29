@@ -194,19 +194,21 @@ class ImmaginePercorso(
             listOfNotNull(
                 if (!percorso.conQuote) null
                 else activity.getString(R.string.dislivelli, Testi.quota(percorso.salitaM), Testi.quota(percorso.discesaM)),
-                percorso.difficolta?.let { activity.getString(R.string.fino_a_difficolta, it.name) },
+                percorso.grado?.let { activity.getString(R.string.fino_a_difficolta, it.name) },
             ).joinToString(" · "),
         )
+        val oltreIlLimite = (percorso.ignoti + percorso.perEsperti).sumOf { it.lungoM }
         scrivi(
             R.id.immagine_avviso,
-            if (percorso.senzaDifficoltaM < PianificaPercorso.MINIMO_DA_SEGNALARE_M) ""
-            else activity.getString(R.string.senza_difficolta_immagine, Testi.distanza(percorso.senzaDifficoltaM)),
+            if (oltreIlLimite < PianificaPercorso.MINIMO_DA_SEGNALARE_M) ""
+            else activity.getString(R.string.oltre_il_limite_immagine, Testi.distanza(oltreIlLimite)),
         )
         scrivi(R.id.immagine_fonti, activity.getString(fonti))
         vista.findViewById<ProfiloView>(R.id.immagine_profilo).run {
             mostra(percorso, segni)
             visibility = if (percorso.conQuote) View.VISIBLE else View.GONE
         }
+        ColoriGradi(vista.context).scriviChilometri(vista.findViewById(R.id.immagine_chilometri), percorso)
         vista.measure(
             MeasureSpec.makeMeasureSpec(larghezza, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),

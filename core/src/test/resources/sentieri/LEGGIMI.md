@@ -1,0 +1,1 @@
+Le risposte vere di Waymarked Trails per due riquadri intorno alla Pania della Croce, del 29 dicembre 2026: per ognuno l'elenco degli itinerari e le loro linee. Servono a provare che l'app riconosce i sentieri del CAI. Dati © OpenStreetMap e contributori (ODbL), da hiking.waymarkedtrails.org.

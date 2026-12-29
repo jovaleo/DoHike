@@ -2,48 +2,51 @@ package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtichetteTest {
 
-    @Test
-    fun `un sentiero senza scala SAC e da segnalare`() {
-        assertTrue(Etichette("highway=path").senzaDifficolta)
-        assertTrue(Etichette("reversedirection=yes highway=steps surface=ground").senzaDifficolta)
-        assertTrue(Etichette("highway=path sac_scale=yes").senzaDifficolta)
-    }
-
-    @Test
-    fun `se la difficolta c'e non si segnala`() {
-        assertFalse(Etichette("highway=path sac_scale=hiking").senzaDifficolta)
-        assertFalse(Etichette("highway=path sac_scale=mountain_hiking").senzaDifficolta)
-    }
+    private fun grado(etichette: String) = Etichette(etichette).grado
 
     @Test
     fun `legge il grado di difficolta`() {
-        assertEquals(DifficoltaSac.T1, Etichette("highway=path sac_scale=hiking").difficolta)
-        assertEquals(DifficoltaSac.T3, Etichette("highway=path sac_scale=demanding_mountain_hiking").difficolta)
-        assertNull(Etichette("highway=path").difficolta)
-        assertNull(Etichette("highway=path sac_scale=yes").difficolta)
+        assertEquals(Grado.T1, grado("highway=path sac_scale=hiking"))
+        assertEquals(Grado.T2, grado("highway=track sac_scale=mountain_hiking"))
+        assertEquals(Grado.T3, grado("highway=path sac_scale=demanding_mountain_hiking"))
     }
 
     @Test
-    fun `strade e vialetti pavimentati non si segnalano`() {
-        assertFalse(Etichette("highway=residential").senzaDifficolta)
-        assertFalse(Etichette("highway=track tracktype=grade3").senzaDifficolta)
-        assertFalse(Etichette("highway=footway surface=asphalt").senzaDifficolta)
+    fun `di un sentiero senza scala SAC non si sa la difficolta`() {
+        assertEquals(Grado.IGNOTO, grado("highway=path"))
+        assertEquals(Grado.IGNOTO, grado("reversedirection=yes highway=steps surface=ground"))
+        assertEquals(Grado.IGNOTO, grado("highway=path sac_scale=yes"))
+    }
+
+    @Test
+    fun `sulle strade e sui vialetti pavimentati il grado non serve`() {
+        assertEquals(Grado.STRADA, grado("highway=residential"))
+        assertEquals(Grado.STRADA, grado("highway=track tracktype=grade3"))
+        assertEquals(Grado.STRADA, grado("highway=footway surface=asphalt"))
     }
 
     @Test
     fun `marciapiedi, vialetti e ciclabili non sono sentieri, se niente dice il contrario`() {
         // Un vialetto vero, che faceva comparire l'avviso in pianura.
-        assertFalse(Etichette("reversedirection=yes highway=footway").senzaDifficolta)
-        assertFalse(Etichette("highway=steps").senzaDifficolta)
-        assertFalse(Etichette("highway=path foot=designated bicycle=designated").senzaDifficolta)
-        assertTrue(Etichette("highway=footway surface=rock").senzaDifficolta)
-        assertTrue(Etichette("highway=footway trail_visibility=bad").senzaDifficolta)
-        assertTrue(Etichette("highway=footway sac_scale=yes").senzaDifficolta)
+        assertEquals(Grado.STRADA, grado("reversedirection=yes highway=footway"))
+        assertEquals(Grado.STRADA, grado("highway=steps"))
+        assertEquals(Grado.STRADA, grado("highway=path foot=designated bicycle=designated"))
+        assertEquals(Grado.IGNOTO, grado("highway=footway surface=rock"))
+        assertEquals(Grado.IGNOTO, grado("highway=footway trail_visibility=bad"))
+        assertEquals(Grado.IGNOTO, grado("highway=footway sac_scale=yes"))
+    }
+
+    @Test
+    fun `riconosce gli itinerari segnati`() {
+        assertTrue(Etichette("highway=path mtb:scale=3 route_hiking_lwn=yes").segnato)
+        assertTrue(Etichette("highway=track route_foot_rwn=yes").segnato)
+        assertFalse(Etichette("highway=path").segnato)
+        // Quelli per le biciclette non contano.
+        assertFalse(Etichette("highway=path route_bicycle_lcn=yes").segnato)
     }
 }

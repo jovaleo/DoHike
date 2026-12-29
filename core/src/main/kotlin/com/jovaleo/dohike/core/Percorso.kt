@@ -11,13 +11,50 @@ data class Percorso(
     val distanzaM: Double,
     val salitaM: Double,
     val discesaM: Double,
-    /** I pezzi su sentieri di cui OpenStreetMap non indica la difficoltà: di ognuno i punti, dal primo all'ultimo. */
-    val senzaDifficolta: List<List<PuntoPercorso>>,
-    /** Il grado più alto tra quelli indicati lungo il percorso, o nulla se non ce n'è nessuno. */
-    val difficolta: DifficoltaSac?,
+    /** Com'è, un pezzo dopo l'altro dalla partenza all'arrivo. */
+    val pezzi: List<PezzoPercorso>,
 ) {
-    /** Quanti metri sono su sentieri di cui OpenStreetMap non indica la difficoltà. */
-    val senzaDifficoltaM: Double get() = senzaDifficolta.sumOf { it.last().distanzaM - it.first().distanzaM }
+    /** I pezzi di sentiero di cui non si sa la difficoltà, che quindi può superare il limite. */
+    val ignoti: List<PezzoPercorso> = pezzi.filter { it.grado == Grado.IGNOTO }
+
+    /** I pezzi che per il CAI sono da esperti: anche questi possono superare il limite. */
+    val perEsperti: List<PezzoPercorso> =
+        pezzi.filter { it.cai != null && it.grado.impegno == Impegno.DIFFICILE }
+
+    /** I pezzi che per il CAI sono da tutti o da escursionisti: di solito restano entro il limite. */
+    val entroIlLimite: List<PezzoPercorso> =
+        pezzi.filter { it.cai != null && it.grado.impegno != Impegno.DIFFICILE }
+
+    /** Il grado più alto che si conosce, o nulla se non se ne conosce nessuno. */
+    val grado: Grado? = pezzi.map { it.grado }.filter { it.impegno <= Impegno.DIFFICILE }.maxOrNull()
+
+    /** Quanti metri ci sono di ogni grado, dal più facile in poi. */
+    val metriPerGrado: Map<Grado, Double>
+        get() = pezzi.groupBy { it.grado }.mapValues { (_, uguali) -> uguali.sumOf { it.lungoM } }.toSortedMap()
+
+    /** Le linee da disegnare dove la difficoltà può superare il limite. */
+    val oltreIlLimite: List<List<PuntoPercorso>>
+        get() = (ignoti + perEsperti).map(::puntiDi).filter { it.size > 1 }
+
+    /** I punti di un pezzo, dal primo all'ultimo. */
+    fun puntiDi(pezzo: PezzoPercorso): List<PuntoPercorso> = punti.filter { it.distanzaM in pezzo.daM..pezzo.aM }
+
+    /**
+     * I pezzi come si disegnano nel profilo, dove conta solo il grado.
+     *
+     * @param minimoM quelli più corti non si vedrebbero: prendono il grado del più lungo tra i due accanto
+     */
+    fun fasce(minimoM: Double): List<PezzoPercorso> {
+        var fasce = pezzi.map { PezzoPercorso(it.daM, it.aM, it.grado) }.uniti()
+        while (fasce.size > 1) {
+            val corta = fasce.minBy { it.lungoM }
+            if (corta.lungoM >= minimoM) break
+            val dove = fasce.indexOf(corta)
+            val accanto = listOfNotNull(fasce.getOrNull(dove - 1), fasce.getOrNull(dove + 1)).maxBy { it.lungoM }
+            fasce = fasce.map { if (it === corta) it.copy(grado = accanto.grado) else it }.uniti()
+        }
+        return fasce
+    }
 
     /** Falso se le quote non si conoscono, come in certi file GPX: allora il tempo vale solo in piano. */
     val conQuote: Boolean get() = punti.count { it.quotaM != null } >= 2

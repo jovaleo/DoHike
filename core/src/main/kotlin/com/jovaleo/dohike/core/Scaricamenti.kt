@@ -18,14 +18,26 @@ internal const val PEZZO = 64 * 1024
 
 private const val PARZIALE = ".parziale"
 
-internal fun collegamento(indirizzo: String): HttpURLConnection =
+/** @param intero Android di suo può chiedere la risposta compressa, e la dimensione non torna: con vero non lo fa */
+internal fun collegamento(indirizzo: String, intero: Boolean = true): HttpURLConnection =
     (URL(indirizzo).openConnection() as HttpURLConnection).apply {
         connectTimeout = 15_000
         readTimeout = 30_000
         setRequestProperty("User-Agent", "DoHike (app personale per Android)")
-        // Senza, Android può chiedere la risposta compressa e la dimensione non torna.
-        setRequestProperty("Accept-Encoding", "identity")
+        if (intero) setRequestProperty("Accept-Encoding", "identity")
     }
+
+/** Chiede un testo a un servizio in rete. */
+internal fun chiediTesto(indirizzo: String): String {
+    val collegamento = collegamento(indirizzo, intero = false)
+    try {
+        val risposta = collegamento.responseCode
+        if (risposta != HttpURLConnection.HTTP_OK) throw IOException("Il server risponde $risposta")
+        return collegamento.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8)
+    } finally {
+        collegamento.disconnect()
+    }
+}
 
 /** Chiede al server quanto pesa un file e di quando è, senza scaricarlo. */
 internal fun chiediVersione(indirizzo: String): Versione {

@@ -5,16 +5,17 @@ internal class Etichette(testo: String) {
 
     private val valori = testo.split(' ').associate { it.substringBefore('=') to it.substringAfter('=', "") }
 
-    /**
-     * Vero se è un sentiero di cui OpenStreetMap non dice la difficoltà, che quindi può superare il limite.
-     *
-     * Strade, strade forestali, piste ciclabili e vialetti non contano: lì la difficoltà di solito
-     * non si indica perché non serve.
-     */
-    val senzaDifficolta: Boolean
-        get() = eSentiero &&
+    /** Il grado indicato per questo tratto. Se manca può essere un sentiero, e allora non si sa quant'è difficile. */
+    val grado: Grado
+        get() {
             // "yes" dice che è un sentiero escursionistico, ma non quanto è difficile.
-            valori["sac_scale"] in listOf(null, "yes")
+            val indicato = DifficoltaSac.entries.find { it.etichetta == valori["sac_scale"] }
+            return indicato?.let { Grado.valueOf(it.name) } ?: if (eSentiero) Grado.IGNOTO else Grado.STRADA
+        }
+
+    /** Vero se ci passa un itinerario segnato, del CAI o di altri. Quale, e di che grado, BRouter non lo sa. */
+    val segnato: Boolean
+        get() = valori.keys.any { it.startsWith("route_hiking_") || it.startsWith("route_foot_") }
 
     private val eSentiero: Boolean
         get() = when (valori["highway"]) {
@@ -24,10 +25,6 @@ internal class Etichette(testo: String) {
                 valori["surface"] in NATURALI || "trail_visibility" in valori || "sac_scale" in valori
             else -> false
         }
-
-    /** Il grado indicato per questo tratto, se c'è. */
-    val difficolta: DifficoltaSac?
-        get() = DifficoltaSac.entries.find { it.etichetta == valori["sac_scale"] }
 
     private companion object {
         val PAVIMENTATI = setOf("paved", "asphalt", "concrete", "paving_stones", "sett")

@@ -2,6 +2,7 @@ package com.jovaleo.dohike
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
@@ -29,8 +30,10 @@ import com.jovaleo.dohike.core.MotorePercorsi
 import com.jovaleo.dohike.core.Percorso
 import com.jovaleo.dohike.core.PercorsoAperto
 import com.jovaleo.dohike.core.PercorsoNonTrovato
+import com.jovaleo.dohike.core.PezzoPercorso
 import com.jovaleo.dohike.core.Previsioni
 import com.jovaleo.dohike.core.Punto
+import com.jovaleo.dohike.core.SentieriCai
 import com.jovaleo.dohike.core.Situazione
 import com.jovaleo.dohike.core.Testi
 import com.jovaleo.dohike.core.Zona
@@ -69,7 +72,9 @@ class PianificaPercorso(
     private val messaggio: TextView = pannello.findViewById(R.id.messaggio)
     private val avviso: TextView = pannello.findViewById(R.id.avviso)
     private val avvisoBreve: TextView = pannello.findViewById(R.id.avviso_breve)
+    private val gradiCai: TextView = pannello.findViewById(R.id.gradi_cai)
     private val profilo: ProfiloView = pannello.findViewById(R.id.profilo)
+    private val chilometri: TextView = pannello.findViewById(R.id.chilometri)
     private val esporta: View = pannello.findViewById(R.id.esporta)
     private val cancella: View = pannello.findViewById(R.id.cancella)
     private val condividi: View = pannello.findViewById(R.id.condividi)
@@ -92,8 +97,12 @@ class PianificaPercorso(
     private val motore = MotorePercorsi(archivio.cartella, File(activity.noBackupFilesDir, "regole"))
     private val ricordo = Registrazione.percorsoAperto(activity)
     private val lavori = Executors.newSingleThreadExecutor()
+    // Si richiedono: non devono finire nella copia di sicurezza di Android.
+    private val sentieri = SentieriCai(File(activity.noBackupFilesDir, "cai"))
+    private val lavoriSentieri = Executors.newSingleThreadExecutor()
     private val meteo = Meteo()
     private val lavoriMeteo = Executors.newSingleThreadExecutor()
+    private val colori = ColoriGradi(activity)
     private var finestra: AlertDialog? = null
 
     private val limite = DifficoltaSac.MASSIMA_DI_PARTENZA.name
@@ -117,7 +126,7 @@ class PianificaPercorso(
     private var daEsportare: Percorso? = null
 
     /** Le cose da sapere anche con il pannello chiuso. */
-    private var difficoltaIgnota: String? = null
+    private var difficoltaIncerta: String? = null
     private var maltempo: String? = null
 
     /** Cambia a ogni richiesta: le risposte alle richieste vecchie si buttano. */
@@ -173,9 +182,11 @@ class PianificaPercorso(
         indietro.aggiorna("posto", punto != null) { segnaPosto(null) }
     }
 
-    /** Le previsioni partono da adesso: quando si riapre l'app si rifanno. */
-    fun aggiornaMeteo() {
-        daEsportare?.let(::chiediMeteo)
+    /** Quando si riapre l'app: le previsioni partono da adesso, e se prima mancava la rete si riprova con i sentieri. */
+    fun aggiorna() {
+        val percorso = daEsportare ?: return
+        chiediMeteo(percorso)
+        riconosciSentieri(percorso, itinerario.tappe)
     }
 
     /**
@@ -239,6 +250,7 @@ class PianificaPercorso(
         fermaScaricamento()
         motore.interrompi()
         lavori.shutdown()
+        lavoriSentieri.shutdown()
         lavoriMeteo.shutdown()
         finestra?.dismiss()
     }
@@ -269,7 +281,7 @@ class PianificaPercorso(
         // Dove sopra o sotto il messaggio non c'è altro, lo spazio dal bordo lo mette lui.
         val spazio = activity.resources.getDimensionPixelSize(R.dimen.spazio_pannello)
         messaggio.setPadding(0, if (percorso == null) spazio else 0, 0, if (intero) 0 else spazio)
-        avvisoBreve.text = listOfNotNull(maltempo, difficoltaIgnota).joinToString("\n")
+        avvisoBreve.text = listOfNotNull(maltempo, difficoltaIncerta).joinToString("\n")
         avvisoBreve.visibility = if (intero || avvisoBreve.text.isEmpty()) View.GONE else View.VISIBLE
         maniglia.contentDescription = activity.getString(if (aperto) R.string.chiudi_dettagli else R.string.apri_dettagli)
         indietro.aggiorna("dettagli", aperto && percorso != null) { apri(false) }
@@ -340,14 +352,15 @@ class PianificaPercorso(
         val tappe = itinerario.tappe
         scrivi(activity.getString(R.string.calcolo))
         inDisparte({ mia ->
-            motore.calcola(tappe, annullato = { mia != richiesta })
+            val trovato = motore.calcola(tappe, annullato = { mia != richiesta })
+            // Senza rete, con quello che è già sul telefono: di solito il risultato compare subito completo.
+            runCatching { sentieri.riconosci(trovato) { false } }.getOrDefault(trovato)
         }) { esito ->
             esito.onSuccess { mostra(it, tappe) }.onFailure { scrivi(spiega(it)) }
         }
     }
 
     private fun mostra(percorso: Percorso, tappe: List<Punto>) {
-        linea.mostra(percorso)
         Registrazione.percorso = percorso
         val fuori = if (tappe.isEmpty()) 0.0 else percorso.distanzaDalleTappe(tappe)
         scrivi(
@@ -357,36 +370,73 @@ class PianificaPercorso(
                 else -> ""
             },
         )
-        daEsportare = percorso
         ricorda { ricorda(percorso) }
         esporta.visibility = View.VISIBLE
         condividi.visibility = View.VISIBLE
-        mostraNumeri(percorso)
-        if (percorso.senzaDifficoltaM >= MINIMO_DA_SEGNALARE_M) {
-            avviso.text = activity.getString(
-                R.string.senza_difficolta,
-                Testi.distanza(percorso.senzaDifficoltaM),
-                limite,
-            )
-            avviso.visibility = View.VISIBLE
-            difficoltaIgnota =
-                activity.getString(R.string.senza_difficolta_breve, Testi.distanza(percorso.senzaDifficoltaM))
-        }
-        profilo.mostra(percorso, tappe)
-        mettiInVista()
+        disegna(percorso, tappe)
         tappe.lastOrNull()?.let(scopri)
         chiediMeteo(percorso)
+        riconosciSentieri(percorso, tappe)
+    }
+
+    /** La linea, i numeri, il profilo e gli avvisi: si rifanno se poi si riconoscono i sentieri del CAI. */
+    private fun disegna(percorso: Percorso, tappe: List<Punto>) {
+        daEsportare = percorso
+        linea.mostra(percorso)
+        mostraNumeri(percorso)
+        mostraDifficolta(percorso)
+        profilo.mostra(percorso, tappe)
+        mettiInVista()
+    }
+
+    /**
+     * Cerca il grado del CAI per i sentieri che non hanno quello svizzero. Finché non arriva, e se manca la rete, restano
+     * senza difficoltà indicata.
+     */
+    private fun riconosciSentieri(percorso: Percorso, tappe: List<Punto>) {
+        val mia = richiesta
+        lavoriSentieri.execute {
+            if (mia != richiesta) return@execute
+            val esito = runCatching { sentieri.riconosci(percorso) { mia == richiesta } }
+            esito.onFailure { Log.w("DoHike", "Sentieri del CAI non riconosciuti", it) }
+            val trovato = esito.getOrNull() ?: return@execute
+            activity.runOnUiThread { if (mia == richiesta && trovato != daEsportare) disegna(trovato, tappe) }
+        }
+    }
+
+    /** Gli avvisi sui pezzi che possono superare il limite, e quali sentieri del CAI si sono riconosciuti. */
+    private fun mostraDifficolta(percorso: Percorso) {
+        fun metri(pezzi: List<PezzoPercorso>) =
+            pezzi.sumOf { it.lungoM }.takeIf { it >= MINIMO_DA_SEGNALARE_M }?.let(Testi::distanza)
+        val ignoti = metri(percorso.ignoti)
+        val perEsperti = metri(percorso.perEsperti)
+        val oltre = listOfNotNull(
+            ignoti?.let { activity.getString(R.string.senza_difficolta, it) },
+            perEsperti?.let { activity.getString(R.string.per_esperti, it, Testi.sentieri(percorso.perEsperti)) },
+        ).joinToString(" e ")
+        avviso.scrivi(if (oltre.isEmpty()) "" else activity.getString(R.string.avviso_difficolta, oltre, limite))
+        gradiCai.scrivi(
+            metri(percorso.entroIlLimite)
+                ?.let { activity.getString(R.string.gradi_cai, it, Testi.sentieri(percorso.entroIlLimite), limite) }
+                .orEmpty(),
+        )
+        difficoltaIncerta = listOfNotNull(
+            ignoti?.let { activity.getString(R.string.senza_difficolta_breve, it) },
+            perEsperti?.let { activity.getString(R.string.per_esperti_breve, it) },
+        ).joinToString("\n").ifEmpty { null }
+        colori.scriviChilometri(chilometri, percorso)
     }
 
     /** Le previsioni per il punto più alto, dove il tempo è peggiore. Senza rete non compare nulla. */
     private fun chiediMeteo(percorso: Percorso) {
         val cima = percorso.punti.maxByOrNull { it.quotaM ?: 0.0 } ?: return
+        val mia = richiesta
         lavoriMeteo.execute {
-            if (daEsportare !== percorso) return@execute
+            if (mia != richiesta) return@execute
             val esito = runCatching { meteo.previsioni(cima.punto, cima.quotaM) }
             esito.onFailure { Log.w("DoHike", "Meteo non disponibile", it) }
             val previsioni = esito.getOrNull() ?: return@execute
-            activity.runOnUiThread { if (daEsportare === percorso) mostraMeteo(previsioni, percorso, cima.quotaM) }
+            activity.runOnUiThread { if (mia == richiesta) mostraMeteo(previsioni, percorso, cima.quotaM) }
         }
     }
 
@@ -437,14 +487,14 @@ class PianificaPercorso(
         discesa.text = activity.getString(R.string.discesa, giu)
         salita.visibility = if (percorso.conQuote) View.VISIBLE else View.GONE
         discesa.visibility = salita.visibility
-        difficolta.text = percorso.difficolta?.name
-        difficolta.visibility = if (percorso.difficolta == null) View.GONE else View.VISIBLE
+        difficolta.scrivi(percorso.grado?.name.orEmpty())
+        percorso.grado?.let { difficolta.backgroundTintList = ColorStateList.valueOf(colori.leggero(it.impegno)) }
 
         // Chi usa la lettura dello schermo sente una frase sola invece di numeri sparsi.
         numeri.contentDescription = listOfNotNull(
             activity.getString(R.string.riepilogo, lungo, dura),
             if (percorso.conQuote) activity.getString(R.string.dislivelli, su, giu) else null,
-            percorso.difficolta?.let { activity.getString(R.string.fino_a_difficolta, it.name) },
+            percorso.grado?.let { activity.getString(R.string.fino_a_difficolta, it.name) },
         ).joinToString(". ")
     }
 
@@ -536,13 +586,14 @@ class PianificaPercorso(
 
     /** Scrive nel pannello, che resta senza percorso e, se non serve, senza il pulsante a destra. */
     private fun scrivi(testo: String, pulsante: Int? = null, alTocco: () -> Unit = {}) {
-        messaggio.text = testo
-        messaggio.visibility = if (testo.isEmpty()) View.GONE else View.VISIBLE
+        messaggio.scrivi(testo)
         avviso.visibility = View.GONE
+        gradiCai.visibility = View.GONE
+        chilometri.visibility = View.GONE
         rigaMeteo.visibility = View.GONE
         esporta.visibility = View.GONE
         condividi.visibility = View.GONE
-        difficoltaIgnota = null
+        difficoltaIncerta = null
         maltempo = null
         daEsportare = null
         profilo.mostra(null)
@@ -550,6 +601,12 @@ class PianificaPercorso(
         azione.visibility = if (pulsante == null) View.GONE else View.VISIBLE
         pulsante?.let(azione::setText)
         azione.setOnClickListener { alTocco() }
+    }
+
+    /** Una riga senza niente da dire non prende posto. */
+    private fun TextView.scrivi(testo: String) {
+        text = testo
+        visibility = if (testo.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /** Fa un lavoro lungo e ne riporta l'esito, se intanto non è arrivata un'altra richiesta. */

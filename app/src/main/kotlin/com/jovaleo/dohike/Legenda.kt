@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.caverock.androidsvg.SVG
+import com.jovaleo.dohike.core.Impegno
 import com.jovaleo.dohike.core.PuntoLinea
 import com.jovaleo.dohike.core.ROSSO_ITINERARI
 import com.jovaleo.dohike.core.StileMappa
@@ -61,6 +62,15 @@ class Legenda(private val activity: Activity) {
         voce(immagine(R.drawable.segno_posizione), R.string.legenda_posizione)
         voce(immagine(R.drawable.segno_foto), R.string.legenda_foto)
         voce(immagine(R.drawable.segno_cercato), R.string.legenda_cercato)
+
+        titolo(R.string.legenda_profilo)
+        val colori = ColoriGradi(activity)
+        voce(colori.campione(Impegno.FACILE), R.string.legenda_profilo_facile, sullaMappa = false)
+        voce(colori.campione(Impegno.MEDIO), R.string.legenda_profilo_medio, sullaMappa = false)
+        voce(colori.campione(Impegno.DIFFICILE), R.string.legenda_profilo_difficile, sullaMappa = false)
+        voce(colori.campione(Impegno.IGNOTO), R.string.legenda_profilo_ignoto, sullaMappa = false)
+        voce(colori.campione(Impegno.STRADA), R.string.legenda_profilo_strada, sullaMappa = false)
+        nota(R.string.legenda_profilo_cai)
 
         titolo(R.string.legenda_impianti)
         voce(Linea(activity.getColor(R.color.impianti), 3f, freccia = true), R.string.legenda_fune)
@@ -142,7 +152,8 @@ class Legenda(private val activity: Activity) {
         this@scritta.addView(this)
     }
 
-    private fun LinearLayout.voce(segno: Drawable, testo: Int) {
+    /** @param sullaMappa falso per i segni che stanno in un riquadro, e ne hanno già i colori */
+    private fun LinearLayout.voce(segno: Drawable, testo: Int, sullaMappa: Boolean = true) {
         val riga = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(36)
@@ -151,7 +162,7 @@ class Legenda(private val activity: Activity) {
         }
         val disegno = ImageView(activity).apply {
             setImageDrawable(segno)
-            setBackgroundResource(R.drawable.fondo_segno)
+            if (sullaMappa) setBackgroundResource(R.drawable.fondo_segno)
             scaleType = if (segno is Linea) ImageView.ScaleType.FIT_XY else ImageView.ScaleType.FIT_CENTER
         }
         riga.addView(disegno, LinearLayout.LayoutParams(dp(56), dp(24)))

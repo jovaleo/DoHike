@@ -142,7 +142,7 @@ class MappaActivity : Activity(), LocationListener {
         mappa.postDelayed(riprovaImmaginiMancanti, DIECI_SECONDI)
         if (haPermesso()) ascoltaGps()
         uscite.riprendi()
-        pianifica.aggiornaMeteo()
+        pianifica.aggiorna()
     }
 
     override fun onPause() {

@@ -99,7 +99,6 @@ class MotorePercorsi(
                 quotaM = if (nodo.sElev == Short.MIN_VALUE) null else nodo.elev,
             )
         }
-        val tratti = tratti(traccia)
         // BRouter conta in un altro modo: così il conto è lo stesso anche per la strada che manca e per quella fatta.
         val (salita, discesa) = dislivelli(punti.mapNotNull { it.quotaM })
         return Percorso(
@@ -107,28 +106,23 @@ class MotorePercorsi(
             distanzaM = traccia.distance.toDouble(),
             salitaM = salita,
             discesaM = discesa,
-            senzaDifficolta = tratti.filter { it.etichette.senzaDifficolta }
-                .map { tratto -> punti.filter { it.distanzaM in tratto.daM..tratto.aM } }
-                .filter { it.size > 1 },
-            difficolta = tratti.mapNotNull { it.etichette.difficolta }.maxOrNull(),
+            pezzi = pezzi(traccia),
         )
     }
-
-    /** Un pezzo di percorso con le stesse etichette, in metri dalla partenza. */
-    private class Tratto(val daM: Double, val aM: Double, val etichette: Etichette)
 
     /**
      * BRouter descrive ogni tratto con una riga di campi separati da tabulazioni. Le lunghezze sono la somma delle
      * distanze tra i punti, quindi ogni tratto comincia e finisce proprio su un punto del percorso.
      */
-    private fun tratti(traccia: OsmTrack): List<Tratto> {
+    private fun pezzi(traccia: OsmTrack): List<PezzoPercorso> {
         var fine = 0.0
         return traccia.aggregateMessages().map { riga ->
             val campi = riga.split('\t')
             val inizio = fine
             fine += campi[CAMPO_LUNGHEZZA].toInt()
-            Tratto(inizio, fine, Etichette(campi[CAMPO_ETICHETTE]))
-        }
+            val etichette = Etichette(campi[CAMPO_ETICHETTE])
+            PezzoPercorso(inizio, fine, etichette.grado, etichette.segnato)
+        }.uniti()
     }
 
     private fun motivo(errore: String) = when {
