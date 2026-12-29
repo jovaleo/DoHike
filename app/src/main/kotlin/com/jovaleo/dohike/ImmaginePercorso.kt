@@ -165,7 +165,7 @@ class ImmaginePercorso(
         )
         val strati = buildList<Layer> {
             add(StratoImpianti(activity))
-            addAll(lineePercorso(activity).onEach { it.addPoints(percorso.punti.map { p -> p.punto.suMappa() }) })
+            add(StratoPercorso(activity).also { it.mostra(percorso) })
             add(StratoNomi(activity, nomi))
             add(StratoTappe(activity, {}, {}, {}).also { it.mostra(segni) })
         }
@@ -200,7 +200,7 @@ class ImmaginePercorso(
         scrivi(
             R.id.immagine_avviso,
             if (percorso.senzaDifficoltaM < PianificaPercorso.MINIMO_DA_SEGNALARE_M) ""
-            else activity.getString(R.string.senza_difficolta_breve, Testi.distanza(percorso.senzaDifficoltaM)),
+            else activity.getString(R.string.senza_difficolta_immagine, Testi.distanza(percorso.senzaDifficoltaM)),
         )
         scrivi(R.id.immagine_fonti, activity.getString(fonti))
         vista.findViewById<ProfiloView>(R.id.immagine_profilo).run {

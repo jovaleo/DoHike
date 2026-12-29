@@ -223,7 +223,7 @@ class MappaActivity : Activity(), LocationListener {
         strati.forEach { mappa.addLayer(it) }
         mappa.addLayer(StratoImpianti(this))
         // La strada fatta copre il percorso: così si vede a che punto si è.
-        pianifica.linee.forEach { mappa.addLayer(it) }
+        mappa.addLayer(pianifica.linea)
         mappa.addLayer(uscite.strato)
         mappa.addLayer(pianifica.segni)
         mappa.addLayer(uscite.foto)

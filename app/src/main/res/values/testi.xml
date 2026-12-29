@@ -86,6 +86,7 @@
     <string name="apri_dettagli">Mostra i dettagli del percorso</string>
     <string name="chiudi_dettagli">Nascondi i dettagli del percorso</string>
     <string name="senza_difficolta_breve">⚠ Difficoltà ignota: %1$s</string>
+    <string name="senza_difficolta_immagine">⚠ Difficoltà ignota dove la linea è chiara: %1$s</string>
     <string name="maltempo">⚠ Meteo: %1$s</string>
     <string name="nord_in_alto">Rimetti il nord in alto</string>
     <string name="mappe">Mappe</string>
@@ -132,7 +133,7 @@
     <string name="fino_a_difficolta">Difficoltà fino a %1$s</string>
     <string name="fuori_dai_sentieri">Un punto è a %1$s dal sentiero più vicino: quel tratto non è compreso.</string>
     <string name="senza_quote">Nel file mancano le quote: il tempo vale solo in piano.</string>
-    <string name="senza_difficolta">Attenzione: %1$s di sentiero senza difficoltà indicata. Lì il limite %2$s non è garantito.</string>
+    <string name="senza_difficolta">Attenzione: %1$s di sentiero senza difficoltà indicata, dove la linea è chiara. Lì il limite %2$s non è garantito.</string>
     <string name="profilo">Profilo altimetrico: da %1$s a %2$s di quota</string>
     <string name="meteo_ora">Meteo da adesso: %1$s. Tramonto %2$s ›</string>
     <string name="meteo_titolo">Meteo a %1$s di quota</string>
@@ -172,7 +173,8 @@
     <string name="legenda_partenza">Partenza</string>
     <string name="legenda_intermedio">Punto intermedio</string>
     <string name="legenda_arrivo">Arrivo</string>
-    <string name="legenda_percorso">Percorso calcolato o importato</string>
+    <string name="legenda_percorso">Percorso calcolato</string>
+    <string name="legenda_percorso_ignoto">Percorso dove la difficoltà non è indicata, o importato da un file</string>
     <string name="legenda_traccia">Strada fatta durante l\'uscita</string>
     <string name="legenda_posizione">Dove sei</string>
     <string name="legenda_foto">Foto: toccala per aprirla</string>

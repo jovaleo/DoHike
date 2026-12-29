@@ -11,11 +11,14 @@ data class Percorso(
     val distanzaM: Double,
     val salitaM: Double,
     val discesaM: Double,
-    /** Quanti metri sono su sentieri di cui OpenStreetMap non indica la difficoltà. */
-    val senzaDifficoltaM: Double,
+    /** I pezzi su sentieri di cui OpenStreetMap non indica la difficoltà: di ognuno i punti, dal primo all'ultimo. */
+    val senzaDifficolta: List<List<PuntoPercorso>>,
     /** Il grado più alto tra quelli indicati lungo il percorso, o nulla se non ce n'è nessuno. */
     val difficolta: DifficoltaSac?,
 ) {
+    /** Quanti metri sono su sentieri di cui OpenStreetMap non indica la difficoltà. */
+    val senzaDifficoltaM: Double get() = senzaDifficolta.sumOf { it.last().distanzaM - it.first().distanzaM }
+
     /** Falso se le quote non si conoscono, come in certi file GPX: allora il tempo vale solo in piano. */
     val conQuote: Boolean get() = punti.count { it.quotaM != null } >= 2
 
