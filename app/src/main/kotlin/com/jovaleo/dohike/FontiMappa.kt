@@ -16,9 +16,6 @@ object FontiMappa {
     /** Quante immagini si chiedono insieme a ciascun servizio. */
     const val RICHIESTE_INSIEME = 4
 
-    /** Quanto si vede la mappa di base: più chiara dell'originale, lascia risaltare i sentieri e il percorso. */
-    const val OPACITA_BASE = 0.6f
-
     /** Mappa topografica con sentieri e curve di livello. */
     val base: OnlineTileSource = fonte("OpenTopoMap", "tile.opentopomap.org", "/")
 

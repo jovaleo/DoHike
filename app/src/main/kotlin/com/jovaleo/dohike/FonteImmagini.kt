@@ -27,20 +27,14 @@ interface FonteImmagini {
     /** Quante richieste si possono fare insieme. */
     val insieme: Int
 
-    /** Gli strati dal basso in alto. */
-    val strati: List<StratoImmagini>
+    /**
+     * Gli strati dal basso in alto: ciascuno dà un quadrato, o nulla se quello strato si può saltare.
+     * Chi lo riceve lo libera con decrementRefCount.
+     */
+    val strati: List<(Tile) -> TileBitmap?>
 
     fun chiudi() = Unit
 }
-
-/**
- * Uno strato della mappa.
- *
- * @param opacita quanto copre quello che ha sotto, da 0 a 1
- * @param quadrato dà un quadrato, o nulla se quello strato si può saltare. Chi lo riceve lo libera con
- * decrementRefCount
- */
-class StratoImmagini(val opacita: Float = 1f, val quadrato: (Tile) -> TileBitmap?)
 
 /** La mappa online: usa prima le immagini già sul telefono, e conserva quelle che scarica. */
 class FonteOnline(base: TileDownloadLayer, sentieri: TileDownloadLayer) : FonteImmagini {
@@ -48,9 +42,9 @@ class FonteOnline(base: TileDownloadLayer, sentieri: TileDownloadLayer) : FonteI
     override val scritta = R.string.fonti_mappa
     override val insieme = FontiMappa.RICHIESTE_INSIEME
 
-    override val strati = listOf(
-        StratoImmagini(base.alpha) { quadrato -> prendi(quadrato, base.tileCache, FontiMappa.base) },
-        StratoImmagini(sentieri.alpha) { quadrato ->
+    override val strati: List<(Tile) -> TileBitmap?> = listOf(
+        { quadrato -> prendi(quadrato, base.tileCache, FontiMappa.base) },
+        { quadrato ->
             try {
                 prendi(quadrato, sentieri.tileCache, FontiMappa.sentieriSegnati)
             } catch (e: IOException) {
@@ -105,8 +99,8 @@ class FonteSalvata(private val strato: TileRendererLayer, private val schermo: D
     private val pittore =
         DatabaseRenderer(strato.mapDataStore, AndroidGraphicFactory.INSTANCE, memoria, null, true, false, null)
 
-    override val strati = listOf(
-        StratoImmagini { quadrato ->
+    override val strati: List<(Tile) -> TileBitmap?> = listOf(
+        { quadrato ->
             pittore.executeJob(RendererJob(quadrato, strato.mapDataStore, tema, schermo, strato.textScale, false, false))
                 ?: throw IOException("Mappa salvata non leggibile")
         },

@@ -2,15 +2,18 @@ package com.jovaleo.dohike
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import com.jovaleo.dohike.core.coloraSentieri
 import com.jovaleo.dohike.core.immagineIntera
-import com.jovaleo.dohike.core.sentieriRossi
+import com.jovaleo.dohike.core.schiarisciBase
 import org.mapsforge.core.graphics.CorruptedInputStreamException
 import org.mapsforge.core.graphics.GraphicFactory
 import org.mapsforge.core.graphics.TileBitmap
+import org.mapsforge.map.android.graphics.AndroidBitmap
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView
@@ -21,6 +24,7 @@ import org.mapsforge.map.layer.cache.TwoLevelTileCache
 import org.mapsforge.map.layer.queue.Job
 import java.io.File
 import java.io.InputStream
+import java.io.OutputStream
 import kotlin.math.sqrt
 
 /** Quanto dura sul telefono un'immagine scaricata, in millisecondi: un mese. */
@@ -68,46 +72,63 @@ private class MemoriaImmagini(
 }
 
 /**
- * Crea le immagini scaricate solo se sono intere: le altre Mapsforge le butta e le richiede.
+ * Prepara le immagini scaricate: la mappa di base diventa più chiara, i sentieri prendono i colori della legenda.
  *
- * Quando la rete cade a metà, o l'app si chiude mentre ne salva una, Android disegna lo stesso quello che
- * c'è e lascia nero il resto. Un'immagine così resterebbe sulla mappa anche con la rete tornata.
- *
- * I sentieri segnati, le uniche immagini trasparenti, diventano tutti rossi.
+ * Quelle non intere Mapsforge le butta e le richiede. Quando la rete cade a metà, o l'app si chiude mentre ne
+ * salva una, Android disegna lo stesso quello che c'è e lascia nero il resto. Un'immagine così resterebbe sulla
+ * mappa anche con la rete tornata.
  */
 object ImmaginiIntere : GraphicFactory by AndroidGraphicFactory.INSTANCE {
 
     override fun createTileBitmap(inputStream: InputStream, tileSize: Int, isTransparent: Boolean): TileBitmap {
         val file = inputStream.readBytes()
-        if (!immagineIntera(file)) throw aMeta()
-        val immagine = AndroidGraphicFactory.INSTANCE.createTileBitmap(file.inputStream(), tileSize, isTransparent)
-        if (isTransparent) return rossa(immagine, tileSize)
-        if (finisceNera(immagine)) throw aMeta()
-        return immagine
-    }
+        val originale = (if (immagineIntera(file)) BitmapFactory.decodeByteArray(file, 0, file.size) else null) ?: throw aMeta()
+        val punti = IntArray(originale.width * originale.height)
+        originale.getPixels(punti, 0, originale.width, 0, 0, originale.width, originale.height)
+        // Di trasparente ci sono solo i sentieri.
+        if (isTransparent) {
+            coloraSentieri(punti)
+        } else {
+            if (finisceNera(punti, originale.width)) throw aMeta()
+            schiarisciBase(punti)
+        }
 
-    /** Passano di qui anche le immagini salvate dalle versioni di prima, con i colori originali. */
-    private fun rossa(immagine: TileBitmap, lato: Int): TileBitmap {
-        val disegno = AndroidGraphicFactory.getBitmap(immagine)
-        val punti = IntArray(disegno.width * disegno.height)
-        disegno.getPixels(punti, 0, disegno.width, 0, 0, disegno.width, disegno.height)
-        if (!sentieriRossi(punti)) return immagine
-
-        // Quella letta dal file di solito non si può modificare: si ridisegna su una nuova, già grande come serve.
-        val rosso = Bitmap.createBitmap(punti, disegno.width, disegno.height, Bitmap.Config.ARGB_8888)
-        val nuova = createTileBitmap(lato, true)
-        Canvas(AndroidGraphicFactory.getBitmap(nuova))
-            .drawBitmap(rosso, null, Rect(0, 0, lato, lato), Paint(Paint.FILTER_BITMAP_FLAG))
-        return nuova
+        val colorata = Bitmap.createBitmap(punti, originale.width, originale.height, Bitmap.Config.ARGB_8888)
+        val grande = AndroidGraphicFactory.getBitmap(createTileBitmap(tileSize, isTransparent))
+        Canvas(grande).drawBitmap(colorata, null, Rect(0, 0, tileSize, tileSize), Paint(Paint.FILTER_BITMAP_FLAG))
+        return ImmagineScaricata(grande, file)
     }
 
     /** Le versioni di prima salvavano anche le immagini arrivate a metà: il file è intero, ma sotto è nero. */
-    private fun finisceNera(immagine: TileBitmap): Boolean {
-        val disegno = AndroidGraphicFactory.getBitmap(immagine)
-        val ultimaRiga = IntArray(disegno.width)
-        disegno.getPixels(ultimaRiga, 0, disegno.width, 0, disegno.height - 1, disegno.width, 1)
-        return ultimaRiga.all { it == Color.BLACK }
-    }
+    private fun finisceNera(punti: IntArray, larghezza: Int): Boolean =
+        (punti.size - larghezza until punti.size).all { punti[it] == Color.BLACK }
 
     private fun aMeta() = CorruptedInputStreamException("Immagine arrivata a metà", null)
+}
+
+/** Un'immagine con i colori cambiati, che però si salva sul telefono com'è arrivata. */
+private class ImmagineScaricata(disegno: Bitmap, private val file: ByteArray) : AndroidBitmap(disegno), TileBitmap {
+
+    private var scaricata = System.currentTimeMillis()
+    private var scadenza = 0L
+
+    override fun compress(outputStream: OutputStream) = outputStream.write(file)
+
+    override fun getTimestamp() = scaricata
+
+    override fun setTimestamp(timestamp: Long) {
+        scaricata = timestamp
+    }
+
+    override fun isExpired() = scadenza in 1..System.currentTimeMillis()
+
+    override fun setExpiration(expiration: Long) {
+        scadenza = expiration
+    }
+
+    // Mapsforge la terrebbe da parte per disegnarci altro, ma non ne chiede mai di questa misura.
+    override fun destroyBitmap() {
+        bitmap?.recycle()
+        bitmap = null
+    }
 }

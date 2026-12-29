@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.caverock.androidsvg.SVG
+import com.jovaleo.dohike.core.ROSSO_ITINERARI
 import com.jovaleo.dohike.core.StileMappa
 
 /**
@@ -65,11 +66,12 @@ class Legenda(private val activity: Activity) {
     }
 
     private fun LinearLayout.mappaOnline() {
-        titolo(R.string.legenda_segnati)
+        titolo(R.string.legenda_cai)
         voce(Linea(ROSSO_CAI, 3f), R.string.legenda_cai_t)
         voce(Linea(ROSSO_CAI, 3f, 14f, 3f), R.string.legenda_cai_e)
         voce(Linea(ROSSO_CAI, 3f, 6f, 3f), R.string.legenda_cai_ee)
         voce(Linea(ROSSO_CAI, 3f, 0f, 5f, tonda = true), R.string.legenda_cai_eea)
+        voce(Linea(ROSSO_ITINERARI, 4f), R.string.legenda_altri_itinerari)
 
         titolo(R.string.legenda_strade)
         voce(Linea(Color.BLACK, 3f, 0f, 5f, tonda = true), R.string.legenda_sentiero)
@@ -139,6 +141,8 @@ class Legenda(private val activity: Activity) {
         val riga = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(36)
+            // Altrimenti due voci lunghe, una sotto l'altra, sembrano una sola.
+            setPadding(0, dp(4), 0, dp(4))
         }
         val disegno = ImageView(activity).apply {
             setImageDrawable(segno)
