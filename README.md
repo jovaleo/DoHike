@@ -25,10 +25,10 @@ Le modifiche si chiedono a Claude dal telefono; a ogni merge su `main` GitHub Ac
 
 La chiave di firma non sta nel repository. Servono due segreti (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_BASE64`, la chiave scritta come testo, e `ANDROID_KEYSTORE_PASSWORD`, la sua password.
 
-## Da dove vengono le mappe
-
-Dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) e contributori. Mappa [OpenTopoMap](https://opentopomap.org) (CC-BY-SA), percorsi segnati [Waymarked Trails](https://hiking.waymarkedtrails.org), libreria [Mapsforge](https://github.com/mapsforge/mapsforge) (LGPL 3). Mappe senza rete [OpenAndroMaps](https://www.openandromaps.org) con il tema Elevate (CC BY-NC-ND 4.0). Percorsi calcolati con [BRouter](https://github.com/abrensch/brouter) (MIT) e i suoi dati, ricavati da OpenStreetMap. Ricerca dei posti [Nominatim](https://nominatim.org), previsioni [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
-
 ## Licenza
 
 Il codice di DoHike è open source, con licenza [MIT](LICENSE). Le parti di altri tengono la loro: BRouter (MIT), Mapsforge (LGPL 3), AndroidSVG e Kotlin (Apache 2.0), i dati ricavati da OpenStreetMap (ODbL 1.0). Si leggono tutte nell'app, in Mappe > Note legali.
+
+## Da dove vengono le mappe
+
+Dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) e contributori. Mappa [OpenTopoMap](https://opentopomap.org) (CC-BY-SA), percorsi segnati [Waymarked Trails](https://hiking.waymarkedtrails.org), libreria [Mapsforge](https://github.com/mapsforge/mapsforge) (LGPL 3). Mappe senza rete [OpenAndroMaps](https://www.openandromaps.org) con il tema Elevate (CC BY-NC-ND 4.0). Percorsi calcolati con [BRouter](https://github.com/abrensch/brouter) (MIT) e i suoi dati, ricavati da OpenStreetMap. Ricerca dei posti [Nominatim](https://nominatim.org), previsioni [Open-Meteo](https://open-meteo.com) (CC BY 4.0).

@@ -29,13 +29,15 @@ class Mappe(
     private val mappa: MapView,
     private val online: List<Layer>,
     private val memoria: SharedPreferences,
-    private val noteLegali: NoteLegali,
 ) {
     // Le mappe si riscaricano: non devono finire nella copia di sicurezza di Android.
     private val archivio = ArchivioMappe(File(activity.noBackupFilesDir, "mappe"))
     private val lavori = Executors.newSingleThreadExecutor()
     private var finestra: AlertDialog? = null
     private var scaricamento: AtomicBoolean? = null
+
+    /** Si aprono dallo stesso elenco delle mappe. */
+    val noteLegali = NoteLegali(activity, memoria)
 
     /** La mappa disegnata dal telefono, se la si sta usando. */
     private var salvata: TileRendererLayer? = null
@@ -53,6 +55,7 @@ class Mappe(
         scaricamento?.set(true)
         scaricamento = null
         finestra?.dismiss()
+        noteLegali.chiudi()
         lavori.shutdown()
     }
 

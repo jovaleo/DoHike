@@ -53,7 +53,6 @@ class MappaActivity : Activity(), LocationListener {
     private lateinit var uscite: Uscite
     private lateinit var file: FileGpx
     private lateinit var mappe: Mappe
-    private lateinit var noteLegali: NoteLegali
     private lateinit var rotazione: Rotazione
     private lateinit var segnoPosizione: MyLocationOverlay
     private lateinit var pulsantePosizione: ImageButton
@@ -99,7 +98,6 @@ class MappaActivity : Activity(), LocationListener {
             inquadra(percorso.punti.map { it.punto })
         }
         uscite = Uscite(this, file, indietro, ::inquadra, ::tieniAlCentro, pianifica::segnaDoveSono)
-        noteLegali = NoteLegali(this, memoria)
         preparaMappa()
         pianifica.riprendi()
         uscite.riprendi(savedInstanceState)
@@ -114,7 +112,7 @@ class MappaActivity : Activity(), LocationListener {
         spiegaPulsanti(findViewById(R.id.comandi))
         // Se l'app si era chiusa durante un'uscita si torna a seguire chi cammina.
         segui = savedInstanceState?.getBoolean(SEGUI) ?: uscite.inCorso
-        noteLegali.chiediDiAccettare()
+        mappe.noteLegali.chiediDiAccettare()
     }
 
     override fun onResume() {
@@ -160,7 +158,6 @@ class MappaActivity : Activity(), LocationListener {
     override fun onDestroy() {
         cerca.chiudi()
         mappe.chiudi()
-        noteLegali.chiudi()
         uscite.chiudi()
         file.chiudi()
         pianifica.chiudi()
@@ -194,7 +191,7 @@ class MappaActivity : Activity(), LocationListener {
         mappa.addLayer(pianifica.segni)
         mappa.addLayer(uscite.foto)
         mappa.addLayer(segnoPosizione)
-        mappe = Mappe(this, mappa, strati, memoria, noteLegali)
+        mappe = Mappe(this, mappa, strati, memoria)
         rotazione = Rotazione(mappa, findViewById(R.id.pulsante_bussola))
 
         mappa.addInputListener(object : InputListener {
