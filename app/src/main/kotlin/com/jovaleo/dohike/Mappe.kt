@@ -40,6 +40,7 @@ class Mappe(
 
     /** La mappa disegnata dal telefono, se la si sta usando. */
     private var salvata: TileRendererLayer? = null
+    private var nomi: StratoNomi? = null
 
     private var senzaRete: Boolean
         get() = memoria.getBoolean(SENZA_RETE, false)
@@ -66,20 +67,25 @@ class Mappe(
 
     /** Mostra la mappa scelta: quella salvata prende il posto di quella online, sotto a tutto il resto. */
     private fun mostra() {
+        val strati = mappa.layerManager.layers
         salvata?.let {
-            mappa.layerManager.layers.remove(it)
+            strati.remove(it)
             it.onDestroy()
         }
         salvata = null
         if (senzaRete) {
             try {
-                val strati = mappa.layerManager.layers
                 salvata = creaSalvata()?.also { strati.add(strati.indexOf(online.first()), it) }
             } catch (e: Exception) {
                 // Un file rovinato non deve impedire di aprire l'app: si torna alla mappa online.
                 Log.w("DoHike", "Mappa salvata non leggibile", e)
                 avvisa(R.string.mappa_illeggibile)
             }
+        }
+        nomi?.let { strati.remove(it) }
+        // Sopra al percorso, che altrimenti copre proprio il numero del sentiero da seguire.
+        nomi = StratoNomi(activity, salvata?.labelStore).also { nuovi ->
+            strati.add(strati.indexOfFirst { it is StratoTappe }, nuovi)
         }
         online.forEach { it.setVisible(salvata == null) }
         activity.findViewById<TextView>(R.id.fonti)
@@ -94,18 +100,21 @@ class Mappe(
         val dati = MultiMapDataStore(MultiMapDataStore.DataPolicy.RETURN_ALL)
         presenti.forEach { dati.addMapDataStore(MapFile(archivio.file(it)), false, false) }
         val immagini = mappa.memoriaImmagini(activity, "salvata", conserva = false)
+        // I nomi non si scrivono qui, ma in StratoNomi.
         val strato = TileRendererLayer(
             immagini,
             dati,
             mappa.model.mapViewPosition,
-            false,
-            true,
-            false,
+            /* isTransparent = */ false,
+            /* renderLabels = */ false,
+            /* cacheLabels = */ true,
             AndroidGraphicFactory.INSTANCE,
         )
         // Mapsforge conserva i simboli già disegnati anche se un aggiornamento dell'app li cambia.
         AndroidGraphicFactory.clearResourceFileCache()
         strato.setXmlRenderTheme(StreamRenderTheme(StileMappa.CARTELLA, StileMappa.apri("sentieri.xml")))
+        // Nomi e numeri sono grandi come vuole chi guarda, come le scritte del resto dell'app.
+        strato.textScale = activity.resources.configuration.fontScale
         return strato
     }
 
