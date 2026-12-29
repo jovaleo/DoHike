@@ -6,6 +6,8 @@
     <dimen name="scritte_profilo">11sp</dimen>
     <dimen name="sigle_profilo">10.5sp</dimen>
     <dimen name="altezza_profilo">90dp</dimen>
+    <dimen name="scritte_posizione">14sp</dimen>
+    <dimen name="scritte_posizione_piccole">12sp</dimen>
     <dimen name="pannello_di_lato">320dp</dimen>
     <dimen name="colonna_pulsanti">64dp</dimen>
     <dimen name="bordo_vista">40dp</dimen>

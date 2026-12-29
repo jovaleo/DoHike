@@ -64,6 +64,17 @@ class CamminateTest {
     }
 
     @Test
+    fun `sa da che parte si va, anche facendo il percorso al contrario e nel bosco`() {
+        for (alContrario in listOf(false, true)) {
+            val giusto = if (alContrario) Verso.PARTENZA else Verso.ARRIVO
+            val versi = giri { cammina(it, tornanti, BOSCO, segue = true, alContrario = alContrario).versi }.flatten()
+            // Comprese le soste, e il primo minuto quando ancora non lo si può sapere.
+            val quanti = versi.count { it == giusto }.toDouble() / versi.size
+            assertTrue("$giusto: $quanti", quanti > 0.97)
+        }
+    }
+
+    @Test
     fun `una lunga sosta non aggiunge strada`() {
         val esiti = giri { caso ->
             val corto = sentiero(caso, 1000) { 500.0 }
@@ -84,11 +95,13 @@ class CamminateTest {
     /** 11 km con 1200 metri di salita, da Fornovolasco. */
     private val traversata by lazy { sentiero(motore.calcola(listOf(Punto(44.0260, 10.3690), foceDiValli))) }
 
+    private val levigliani = Punto(44.0230, 10.2870)
+
     /** Da Levigliani e ritorno: 9 km con 650 metri di salita. */
-    private val andataRitorno by lazy {
-        val levigliani = Punto(44.0230, 10.2870)
-        sentiero(motore.calcola(listOf(levigliani, foceDiValli, levigliani)))
-    }
+    private val andataRitorno by lazy { sentiero(motore.calcola(listOf(levigliani, foceDiValli, levigliani))) }
+
+    /** Da Levigliani senza tornare: salendo, tanti pezzi del sentiero passano vicini uno all'altro. */
+    private val tornanti by lazy { sentiero(motore.calcola(listOf(levigliani, foceDiValli))) }
 
     // Simulazione
 
@@ -119,6 +132,7 @@ class CamminateTest {
         val camminati: Double,
         val allarmi: Int,
         val errori: List<Double>,
+        val versi: List<Verso?>,
     )
 
     /** L'errore non è a caso ogni volta: va alla deriva, e il telefono lo smussa. */
@@ -156,12 +170,17 @@ class CamminateTest {
     private fun punto(est: Double, nord: Double) =
         Punto(44.0 + nord / METRI_PER_GRADO, 10.3 + est / (METRI_PER_GRADO * cos(Math.toRadians(44.0))))
 
-    /** @param soste a quanti metri ci si ferma, e per quanti secondi */
+    /**
+     * @param segue se sulla mappa c'è il percorso
+     * @param alContrario se quello sulla mappa va nell'altro verso
+     * @param soste a quanti metri ci si ferma, e per quanti secondi
+     */
     private fun cammina(
         caso: Random,
         sentiero: Sentiero,
         segnale: Segnale,
         segue: Boolean = false,
+        alContrario: Boolean = false,
         soste: Map<Int, Int> = mapOf(1000 to 90, 2500 to 300, 4000 to 120, 5000 to 2400, 7000 to 240),
     ): Esito {
         val est = Deriva(caso, segnale.largo, 60.0)
@@ -172,9 +191,11 @@ class CamminateTest {
         val filtro = FiltroGps()
         val altimetro = Altimetro()
         val guardia = GuardiaPercorso(sentiero.punti)
-        val avanzamento = Avanzamento(sentiero.percorso)
+        val percorso = if (alContrario) sentiero.percorso.inverti() else sentiero.percorso
+        val avanzamento = Avanzamento(percorso)
         val punti = ArrayList<PuntoTraccia>()
         val errori = ArrayList<Double>()
+        val versi = ArrayList<Verso?>()
         var allarmi = 0
         var secondi = 0.0
         var camminati = 0.0
@@ -208,9 +229,10 @@ class CamminateTest {
             var sulPercorso: Double? = null
             if (segue) {
                 if (guardia.controlla(qui, segnale.precisione) == GuardiaPercorso.Avviso.USCITO) allarmi++
-                val situazione = avanzamento.aggiorna(qui)
-                errori += situazione.mancaM - (sentiero.lungo - metri)
-                if (situazione.lontanoM <= 25) sulPercorso = sentiero.percorso.quotaA(situazione.fattiM)
+                val situazione = avanzamento.aggiorna(PuntoTraccia(qui, null, (secondi * 1000).toLong()), segnale.precisione, letta)
+                errori += situazione.manca.metri - (sentiero.lungo - metri)
+                versi += situazione.verso
+                if (situazione.lontanoM <= 25) sulPercorso = percorso.quotaA(situazione.fattiM)
             }
             val nuovo = PuntoTraccia(
                 qui,
@@ -219,7 +241,7 @@ class CamminateTest {
             )
             if (filtro.daTenere(punti.lastOrNull(), nuovo, segnale.precisione, letta)) punti += nuovo
         }
-        return Esito(sentiero, Traccia(punti), camminati, allarmi, errori)
+        return Esito(sentiero, Traccia(punti), camminati, allarmi, errori, versi)
     }
 
     /** Lo stesso giro con errori diversi, sempre gli stessi a ogni prova. */

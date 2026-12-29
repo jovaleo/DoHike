@@ -13,12 +13,14 @@ import com.jovaleo.dohike.core.Percorso
 import com.jovaleo.dohike.core.PezzoPercorso
 import com.jovaleo.dohike.core.Punto
 import com.jovaleo.dohike.core.Testi
+import com.jovaleo.dohike.core.Verso
 import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
  * Il profilo altimetrico: la strada in orizzontale, la quota in verticale, con i punti scelti numerati come sulla mappa.
- * Il colore dice quanto è difficile, e dove c'è posto anche una scritta.
+ * Il colore dice quanto è difficile, e dove c'è posto anche una scritta. Se si è sul percorso segna dove, e sotto scrive
+ * quanto manca.
  */
 class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, attributi) {
 
@@ -47,8 +49,9 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         textSize = resources.getDimension(R.dimen.scritte_profilo)
         color = context.getColor(R.color.testo_secondario)
     }
-    private val qui = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.blu_posizione) }
-    private val bordoQui = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(android.R.color.white) }
+    private val posizione = DisegnoPosizione(context)
+    private val velo = Paint().apply { color = context.getColor(R.color.riquadro).trasparente(VELO) }
+    private val bordo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(android.R.color.white) }
     private val tondo = Paint(Paint.ANTI_ALIAS_FLAG)
     private val numero = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = dp(10f)
@@ -69,27 +72,34 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         quote = percorso?.punti.orEmpty().mapNotNull { p -> p.quotaM?.let { Quota(p.distanzaM, it) } }
         tappe = percorso?.metriDelleTappe(scelti).orEmpty()
             .map { metri -> Quota(metri, percorso?.quotaA(metri) ?: Double.NaN) }
-        if (quote.isNotEmpty()) {
-            contentDescription = context.getString(
-                R.string.profilo,
-                Testi.quota(quote.minOf { it.quotaM }),
-                Testi.quota(quote.maxOf { it.quotaM }),
-            )
-        }
+        descrivi()
         invalidate()
     }
 
-    /** Dove si è lungo il percorso, in metri dalla partenza, mentre si cammina. */
-    var doveSono: Double? = null
+    /** Dove si è lungo il percorso, se lo si sa. */
+    var doveSono: DoveSono? = null
         set(valore) {
-            if (valore != field) invalidate()
+            if (valore == field) return
             field = valore
+            descrivi()
+            invalidate()
         }
+
+    private fun descrivi() {
+        if (quote.isEmpty()) return
+        val profilo = context.getString(
+            R.string.profilo,
+            Testi.quota(quote.minOf { it.quotaM }),
+            Testi.quota(quote.maxOf { it.quotaM }),
+        )
+        contentDescription = listOfNotNull(profilo, doveSono?.let(posizione::descrivi)).joinToString(". ")
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val percorso = percorso
         if (percorso == null || quote.size < 2) return
+        val dove = doveSono
 
         val minima = quote.minOf { it.quotaM }
         val massima = quote.maxOf { it.quotaM }
@@ -108,7 +118,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         // I tondi devono starci tutti anche in cima e all'arrivo.
         val destra = width - dp(TONDO)
         val alto = dp(TONDO)
-        val fondo = height - riga - dp(6f)
+        val fondo = height - (if (dove == null) riga else posizione.altezza) - dp(6f)
         // Anche dove si è più in basso, sotto la linea resta il posto per scrivere il grado.
         val basso = fondo - sigle.textSize * 1.35f
 
@@ -125,6 +135,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         area.close()
 
         val posti = tappe.map { if (it.quotaM.isNaN()) null else x(it.distanzaM) to y(it.quotaM) }
+        val qui = dove?.metri?.let(::x)
         for (fascia in percorso.fasce(minimoM = lunghezzaM * dp(FASCIA) / (destra - sinistra))) {
             // Uno stacco sottile: così si distinguono anche due gradi con lo stesso colore.
             val da = if (fascia.daM > 0) x(fascia.daM) + dp(STACCO) / 2 else 0f
@@ -135,15 +146,21 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
             linea.color = colori.pieno(fascia.grado.impegno)
             canvas.drawPath(contorno, linea)
             canvas.restore()
-            scriviSigla(canvas, fascia, maxOf(da, sinistra), minOf(a, destra), fondo, posti)
+            val (inizio, fine) = latoLibero(maxOf(da, sinistra), minOf(a, destra), qui, dove?.verso)
+            scriviSigla(canvas, fascia, inizio, fine, fondo, posti)
         }
-        disegnaTappe(canvas, posti)
-
-        doveSono?.let { fatti ->
-            val quota = percorso.quotaA(fatti) ?: return@let
-            val posto = x(fatti)
-            canvas.drawCircle(posto, y(quota), dp(SEGNO), bordoQui)
-            canvas.drawCircle(posto, y(quota), dp(SEGNO - 1.5f), qui)
+        val quota = dove?.metri?.let(percorso::quotaA)
+        if (dove == null || qui == null || quota == null) {
+            disegnaTappe(canvas, posti)
+        } else {
+            when (dove.verso) {
+                Verso.ARRIVO -> canvas.drawRect(sinistra - dp(1f), 0f, qui, fondo, velo)
+                Verso.PARTENZA -> canvas.drawRect(qui, 0f, width.toFloat(), fondo, velo)
+                null -> Unit
+            }
+            if (dove.situazione.sulPercorso) posizione.filo(canvas, qui, maxOf(y(quota) - dp(FILO), 0f), fondo)
+            disegnaTappe(canvas, posti)
+            posizione.segna(canvas, dove, qui, y(quota))
         }
 
         // Con poco dislivello le due scritte si sovrapporrebbero: la più alta sale fin dove serve.
@@ -152,10 +169,30 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
             canvas.drawText(testoBasso, 0f, basso, scritte)
         }
 
+        // Dove si legge quanto manca, le distanze dalla partenza non servono.
+        if (dove != null) {
+            posizione.scrivi(canvas, dove, sinistra, destra, height - dp(DisegnoPosizione.SOTTO_LA_RIGA))
+            return
+        }
         val sottoLinea = height - dp(2f)
         val fine = Testi.distanza(quote.last().distanzaM)
         canvas.drawText("0", sinistra, sottoLinea, scritte)
         canvas.drawText(fine, destra - scritte.measureText(fine), sottoLinea, scritte)
+    }
+
+    /**
+     * Il filo di dove si è taglierebbe il grado scritto in mezzo alla fascia: lo si scrive dalla parte verso cui si va o,
+     * se non si sa, nella più larga.
+     */
+    private fun latoLibero(da: Float, a: Float, qui: Float?, verso: Verso?): Pair<Float, Float> {
+        if (qui == null || qui <= da || qui >= a) return da to a
+        val prima = da to qui - dp(DisegnoPosizione.SEGNO)
+        val dopo = qui + dp(DisegnoPosizione.SEGNO) to a
+        return when (verso) {
+            Verso.PARTENZA -> prima
+            Verso.ARRIVO -> dopo
+            null -> if (qui - da > a - qui) prima else dopo
+        }
     }
 
     /** Scrive il grado in mezzo alla sua fascia, o di lato se lì un punto lo copre. Se non ci sta non lo scrive. */
@@ -208,7 +245,7 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
                     else -> R.color.percorso
                 },
             )
-            canvas.drawCircle(x, y, dp(raggio), bordoQui)
+            canvas.drawCircle(x, y, dp(raggio), bordo)
             canvas.drawCircle(x, y, dp(raggio - 1f), tondo)
             if (i in conNumero) {
                 canvas.drawText((i + 1).toString(), x, y - (numero.ascent() + numero.descent()) / 2, numero)
@@ -219,8 +256,11 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
     private fun dp(valore: Float) = valore * resources.displayMetrics.density
 
     private companion object {
-        /** Il raggio del segno di dove si è, in dp, bordo compreso. */
-        const val SEGNO = 6.5f
+        /** Quanto sale il filo sopra il punto dove si è, in dp. */
+        const val FILO = 22f
+
+        /** Quanto copre il velo sulla parte che resta alle spalle: da 0 a 1. */
+        const val VELO = 0.62f
 
         /** Il raggio dei tondi con il numero e dei pallini senza, in dp, bordo compreso. */
         const val TONDO = 7.5f

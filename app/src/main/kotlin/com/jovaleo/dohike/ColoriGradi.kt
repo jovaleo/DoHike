@@ -23,6 +23,10 @@ import com.jovaleo.dohike.core.Percorso
 import com.jovaleo.dohike.core.Testi
 import kotlin.math.sqrt
 
+/** Lo stesso colore, che copre solo in parte quello che c'è sotto: da 0 a 1. */
+fun Int.trasparente(quanto: Float): Int =
+    Color.argb((quanto * 255).toInt(), Color.red(this), Color.green(this), Color.blue(this))
+
 /**
  * I colori dei gradi di difficoltà: dal verde al rosso quelli che si conoscono, a righe dove non si sa, grigio sulle strade.
  * Sono scelti perché li distingua anche chi vede male il rosso e il verde.
@@ -93,9 +97,6 @@ class ColoriGradi(private val context: Context) {
         }
         dove.visibility = if (gradi.isEmpty()) View.GONE else View.VISIBLE
     }
-
-    private fun Int.trasparente(quanto: Float) =
-        Color.argb((quanto * 255).toInt(), Color.red(this), Color.green(this), Color.blue(this))
 
     private inner class Campione(private val pennello: Paint) : Drawable() {
 

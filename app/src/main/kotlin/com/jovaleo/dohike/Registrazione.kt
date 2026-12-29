@@ -115,7 +115,7 @@ class Registrazione : Service(), LocationListener {
         controllaPercorso(location)
         if (location.accuracy <= PRECISIONE_UTILE_M) {
             ultimoSegnale = SystemClock.elapsedRealtime()
-            situazione = avanzamento?.aggiorna(Punto(location.latitude, location.longitude))
+            segui(location)
         }
         alSegnale()
         val nuovo = PuntoTraccia(
@@ -212,18 +212,27 @@ class Registrazione : Service(), LocationListener {
         private const val NOTIFICA_FUORI = 2
         private const val NOTIFICA_FERMA = 3
 
+        /** Dopo tanto tempo senza posizioni è un'altra camminata: in un anello si può essere di nuovo all'inizio. */
+        private const val ALTRA_CAMMINATA_MS = 3 * 3_600_000L
+
         private var guardia: GuardiaPercorso? = null
         private var avanzamento: Avanzamento? = null
+        private var ultimaPosizione: Location? = null
 
-        /** Quanto manca all'arrivo, se si registra con un percorso sulla mappa. */
+        /** Dove si è lungo il percorso sulla mappa e quanto manca, anche senza registrare. */
         var situazione: Situazione? = null
             private set
+
+        /** L'ora del GPS, in millisecondi dal 1970: quella del telefono può essere sbagliata. */
+        val adesso: Long
+            get() = ultimaPosizione?.let { it.time + SystemClock.elapsedRealtime() - it.elapsedRealtimeMillis }
+                ?: System.currentTimeMillis()
 
         /** Quando è arrivata l'ultima posizione utile del GPS, da quando il telefono è acceso, in millisecondi. */
         var ultimoSegnale = 0L
             private set
 
-        /** Il percorso scelto sulla mappa: durante un'uscita si avvisa quando ci si allontana. */
+        /** Il percorso scelto sulla mappa: si dice quanto manca, e durante un'uscita si avvisa quando ci si allontana. */
         var percorso: Percorso? = null
             set(valore) {
                 if (valore == field) return
@@ -245,22 +254,38 @@ class Registrazione : Service(), LocationListener {
         var alSegnale: () -> Unit = {}
 
         private fun aggiorna(nuova: Traccia?) {
-            val altra = (traccia == null) != (nuova == null)
+            val comincia = traccia == null && nuova != null
             traccia = nuova
-            if (altra) ripercorri()
+            if (comincia) ripercorri()
             alCambio()
+        }
+
+        /** Una posizione vista dalla mappa: serve a chi cammina senza registrare. Durante l'uscita bastano quelle del servizio. */
+        fun guarda(location: Location) {
+            if (traccia != null || location.accuracy > PRECISIONE_UTILE_M) return
+            segui(location)
+            alSegnale()
+        }
+
+        private fun segui(location: Location) {
+            val prima = ultimaPosizione
+            ultimaPosizione = location
+            if (prima != null && location.time - prima.time > ALTRA_CAMMINATA_MS) ripercorri()
+            situazione = quanto(location)
         }
 
         /** Rifà in fretta la strada già fatta, per sapere a che punto si è anche in un giro ad anello. */
         private fun ripercorri() {
-            val fatti = traccia?.punti.orEmpty()
-            val ogni = fatti.size / 300 + 1
-            situazione = null
-            avanzamento = percorso?.let(::Avanzamento)?.also { nuovo ->
-                fatti.filterIndexed { i, _ -> i % ogni == 0 || i == fatti.lastIndex }
-                    .forEach { situazione = nuovo.aggiorna(it.punto) }
-            }
+            avanzamento = percorso?.let(::Avanzamento)
+            // Senza registrare c'è solo l'ultima posizione: da fermi non ne arrivano altre.
+            situazione = avanzamento?.ripercorri(traccia?.punti.orEmpty()) ?: ultimaPosizione?.let(::quanto)
         }
+
+        private fun quanto(location: Location): Situazione? = avanzamento?.aggiorna(
+            PuntoTraccia(Punto(location.latitude, location.longitude), null, location.time),
+            location.accuracy,
+            if (location.hasSpeed()) location.speed else null,
+        )
 
         /** Aggiunge la foto appena scattata, dove si era con l'ultima posizione buona. */
         fun aggiungiFoto(context: Context, indirizzo: String) {

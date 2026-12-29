@@ -13,6 +13,11 @@
     <color name="grado_difficile">#D92050</color>
     <color name="grado_ignoto">#B9B9B9</color>
     <color name="grado_strada">#6E7A84</color>
+    <!-- Più chiari di quelli della mappa, che sul nero si vedrebbero poco. -->
+    <color name="linea_posizione">#7DB8FF</color>
+    <color name="linea_partenza">#4CAF50</color>
+    <color name="linea_intermedio">#B052D8</color>
+    <color name="linea_arrivo">#E54B4B</color>
     <!-- I segni della legenda sono quelli della mappa, che è chiara: sul nero non si vedrebbero. -->
     <color name="fondo_segno">#F0F2E2</color>
 </resources>

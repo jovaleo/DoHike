@@ -231,7 +231,7 @@ class Uscite(
         aggiorna()
     }
 
-    /** Durante l'uscita: che cosa non va o quanto manca all'arrivo. */
+    /** Nel pannello dice dove si è lungo il percorso; durante l'uscita, nel riquadro, che cosa non va o quanto manca. */
     fun mostraStato() {
         val traccia = Registrazione.traccia
         segna(Registrazione.situazione)

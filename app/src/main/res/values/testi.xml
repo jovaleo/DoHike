@@ -44,10 +44,15 @@
     <string name="aspetto_gps">Aspetto il segnale del GPS…</string>
     <string name="gps_perso">Segnale del GPS perso</string>
     <string name="arrivato">Sei all\'arrivo</string>
+    <string name="tornato">Sei alla partenza</string>
     <string name="percorso_a">Il percorso è a %1$s</string>
     <string name="lontano_dal_percorso">Sei a %1$s dal percorso</string>
     <string name="manca">Mancano %1$s</string>
-    <string name="manca_salita">Mancano %1$s · ↑\u00A0%2$s</string>
+    <string name="manca_alla_partenza">Alla partenza mancano %1$s</string>
+    <string name="strada_e_salita">%1$s · ↑\u00A0%2$s</string>
+    <!-- Nel pannello, accanto a una freccia. La seconda è per chi usa la lettura dello schermo. -->
+    <string name="mancano">mancano %1$s</string>
+    <string name="manca_all_arrivo">All\'arrivo mancano %1$s</string>
     <string name="arrivo_alle">Arrivo alle %1$s</string>
     <string name="arrivo_al_buio">Arrivo alle %1$s, dopo il tramonto (%2$s)</string>
     <string name="tieni_premuto">Per cambiare il percorso tieni premuto.</string>

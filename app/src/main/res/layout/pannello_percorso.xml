@@ -151,6 +151,14 @@
             android:layout_height="@dimen/altezza_profilo"
             android:layout_marginTop="@dimen/margine" />
 
+        <!-- Quando il profilo non si vede: dove si è lungo il percorso e quanto manca. -->
+        <com.jovaleo.dohike.LineaPosizione
+            android:id="@+id/linea_posizione"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margine"
+            android:visibility="gone" />
+
         <!-- Gli avvisi in breve: anche con il pannello chiuso si devono vedere. -->
         <TextView
             android:id="@+id/avviso_breve"
