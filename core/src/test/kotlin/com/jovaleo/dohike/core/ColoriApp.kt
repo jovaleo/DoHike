@@ -15,7 +15,7 @@ internal enum class ColoriApp(vararg cartelle: String) {
     private val valori = cartelle.map(::leggi).reduce { prima, poi -> prima + poi }
 
     /** Le linee che l'app disegna sulla mappa. */
-    val linee get() = listOf(get("percorso"), get("blu_posizione"))
+    val linee get() = listOf(get("percorso"), get("percorso_ignoto"), get("blu_posizione"))
 
     operator fun get(nome: String): Int {
         val valore = requireNotNull(valori[nome]) { "Manca $nome" }

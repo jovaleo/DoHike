@@ -44,6 +44,15 @@ class ColoriMappaTest {
     }
 
     @Test
+    fun `dove la difficoltà non si sa il percorso è chiaro, e si vede anche da chi distingue male i colori`() {
+        val viola = ColoriApp.CHIARI["percorso"]
+        val chiaro = ColoriApp.CHIARI["percorso_ignoto"]
+        // Per le scritte serve 4,5, per le parti di un disegno basta 3.
+        assertTrue(contrasto(chiaro, viola) >= 3)
+        assertTrue(contrasto(chiaro, NERO) > contrasto(viola, NERO))
+    }
+
+    @Test
     fun `sopra gli itinerari si vede ancora il tratto che dice la difficoltà`() {
         for ((tipo, colore) in ITINERARI) for ((grado, tratti) in TRATTI) {
             val riga = lineaDelCaiSopra(colore, tratti)

@@ -72,7 +72,7 @@ object Gpx {
             PuntoPercorso(punto, distanza, quota(nodo))
         }
         val (salita, discesa) = dislivelli(punti.mapNotNull { it.quotaM })
-        return Percorso(punti, distanza, salita, discesa, senzaDifficoltaM = distanza, difficolta = null)
+        return Percorso(punti, distanza, salita, discesa, senzaDifficolta = listOf(punti), difficolta = null)
     }
 
     private fun apri(file: InputStream): Document = try {

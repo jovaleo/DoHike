@@ -107,17 +107,28 @@ class MotorePercorsi(
             distanzaM = traccia.distance.toDouble(),
             salitaM = salita,
             discesaM = discesa,
-            senzaDifficoltaM = tratti.filter { it.etichette.senzaDifficolta }.sumOf { it.lunghezzaM }.toDouble(),
+            senzaDifficolta = tratti.filter { it.etichette.senzaDifficolta }
+                .map { tratto -> punti.filter { it.distanzaM in tratto.daM..tratto.aM } }
+                .filter { it.size > 1 },
             difficolta = tratti.mapNotNull { it.etichette.difficolta }.maxOrNull(),
         )
     }
 
-    private class Tratto(val lunghezzaM: Int, val etichette: Etichette)
+    /** Un pezzo di percorso con le stesse etichette, in metri dalla partenza. */
+    private class Tratto(val daM: Double, val aM: Double, val etichette: Etichette)
 
-    /** BRouter descrive ogni tratto con una riga di campi separati da tabulazioni. */
-    private fun tratti(traccia: OsmTrack): List<Tratto> = traccia.aggregateMessages().map { riga ->
-        val campi = riga.split('\t')
-        Tratto(lunghezzaM = campi[CAMPO_LUNGHEZZA].toInt(), etichette = Etichette(campi[CAMPO_ETICHETTE]))
+    /**
+     * BRouter descrive ogni tratto con una riga di campi separati da tabulazioni. Le lunghezze sono la somma delle
+     * distanze tra i punti, quindi ogni tratto comincia e finisce proprio su un punto del percorso.
+     */
+    private fun tratti(traccia: OsmTrack): List<Tratto> {
+        var fine = 0.0
+        return traccia.aggregateMessages().map { riga ->
+            val campi = riga.split('\t')
+            val inizio = fine
+            fine += campi[CAMPO_LUNGHEZZA].toInt()
+            Tratto(inizio, fine, Etichette(campi[CAMPO_ETICHETTE]))
+        }
     }
 
     private fun motivo(errore: String) = when {

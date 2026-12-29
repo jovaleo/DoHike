@@ -44,7 +44,7 @@ I servizi online sono tenuti da volontari: vanno bene per l'uso personale, non p
 
 - **Motore:** BRouter (licenza MIT), dentro l'app. Calcola sul telefono, senza rete, con i dati scaricati prima per zona. L'app li chiede la prima volta che servono: un quadrato di 5 gradi, circa 80 MB per la Toscana. Se la rete cade, lo scaricamento riprende da dove era.
 - **Regole:** il profilo `hiking-mountain`, che preferisce i percorsi segnati e scarta i sentieri oltre una difficoltà massima (scala SAC, da T1 a T6): di partenza T2, che lascia fuori i sentieri per escursionisti esperti (EE) e i tratti con corde o catene. Le ferrate sono sempre vietate, qualunque sia il limite.
-- **Difficoltà non indicata:** i sentieri di cui OpenStreetMap non dice la difficoltà restano ammessi, ma l'app avvisa con quanti chilometri sono. Strade, strade forestali, piste ciclabili, marciapiedi e vialetti non contano, a meno che il fondo o altre indicazioni dicano che sono sentieri. Accanto ai numeri del percorso compare il grado più alto tra quelli indicati.
+- **Difficoltà non indicata:** i sentieri di cui OpenStreetMap non dice la difficoltà restano ammessi, ma l'app avvisa con quanti chilometri sono e fa vedere dove: lì la linea del percorso dentro è chiara, e di viola restano solo i lati. Strade, strade forestali, piste ciclabili, marciapiedi e vialetti non contano, a meno che il fondo o altre indicazioni dicano che sono sentieri. Accanto ai numeri del percorso compare il grado più alto tra quelli indicati.
 - **Correzioni:** un punto intermedio obbliga il percorso a passare di lì. Un punto si mette toccando la mappa o tenendo premuto. I punti si percorrono nell'ordine in cui si toccano: il primo è la partenza, l'ultimo l'arrivo, quelli in mezzo sono i punti intermedi. Sulla mappa sono numerati, con il numero di lato per non coprire il punto. Per spostarne uno si tiene premuto il punto o il suo numero, finché il telefono vibra, e lo si trascina: il punto sta un po' sopra al dito, per vedere dove va, e quando si lascia il percorso si ricalcola. Con un secondo dito si rinuncia.
 - **Annullare e rimettere:** la freccia indietro annulla l'ultimo cambiamento del percorso e la freccia avanti lo rimette: punti aggiunti o spostati, percorsi importati e «Cancella». Un cambiamento nuovo fa dimenticare quelli annullati. Riaperta l'app restano solo i punti, che la freccia indietro toglie uno alla volta.
 - **Pannello:** chiuso mostra distanza, tempo, salita, discesa e, in breve, gli avvisi su difficoltà e maltempo. Si apre toccandolo o trascinandolo in su, e mostra profilo, avviso intero, meteo e pulsanti per condividere, esportare o cancellare.
@@ -70,7 +70,7 @@ Con la rete, sotto i numeri del percorso compare una riga con il tempo previsto 
 
 ## File GPX e avviso
 
-- **Importare:** dall'elenco delle uscite si apre un file GPX, che compare come percorso. La difficoltà nel file non c'è, quindi l'avviso la dà come non indicata per tutta la lunghezza.
+- **Importare:** dall'elenco delle uscite si apre un file GPX, che compare come percorso. La difficoltà nel file non c'è, quindi l'avviso la dà come non indicata per tutta la lunghezza e la linea è tutta chiara.
 - **Esportare:** sia i percorsi calcolati sia le uscite registrate, dove si vuole.
 - **Avviso:** se si registra con un percorso sulla mappa, il telefono suona e vibra quando ci si allontana di oltre 50 metri, più l'errore del GPS, per tre posizioni di fila. Comincia a controllare solo dopo che si è saliti sul percorso.
 

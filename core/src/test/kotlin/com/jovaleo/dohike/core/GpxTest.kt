@@ -17,7 +17,7 @@ class GpxTest {
         distanzaM = 2224.0,
         salitaM = 120.0,
         discesaM = 30.0,
-        senzaDifficoltaM = 0.0,
+        senzaDifficolta = emptyList(),
         difficolta = DifficoltaSac.T2,
     )
 
@@ -29,6 +29,7 @@ class GpxTest {
         assertEquals(120.0, letto.salitaM, 0.1)
         assertEquals(30.0, letto.discesaM, 0.1)
         assertNull(letto.difficolta)
+        assertEquals(listOf(letto.punti), letto.senzaDifficolta)
         assertEquals(letto.distanzaM, letto.senzaDifficoltaM, 0.0)
     }
 

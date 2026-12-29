@@ -97,7 +97,7 @@ class CamminateTest {
         val lungo = metri.last()
         val salita = dislivelli(quote).first
         val percorso = Percorso(
-            punti.indices.map { PuntoPercorso(punti[it], metri[it], quote[it]) }, lungo, salita, 0.0, 0.0, null,
+            punti.indices.map { PuntoPercorso(punti[it], metri[it], quote[it]) }, lungo, salita, 0.0, emptyList(), null,
         )
 
         /** La velocità in ogni punto, in metri al secondo: dipende dalla pendenza dei 50 metri intorno. */

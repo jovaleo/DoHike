@@ -35,7 +35,6 @@ import com.jovaleo.dohike.core.Situazione
 import com.jovaleo.dohike.core.Testi
 import com.jovaleo.dohike.core.Zona
 import org.mapsforge.map.android.view.MapView
-import org.mapsforge.map.layer.overlay.Polyline
 import java.io.File
 import java.io.IOException
 import java.time.format.DateTimeFormatter
@@ -49,7 +48,7 @@ import kotlin.math.abs
  */
 class PianificaPercorso(
     private val activity: Activity,
-    private val mappa: MapView,
+    mappa: MapView,
     private val pannello: View,
     private val archivio: ArchivioZone,
     private val indietro: GestoIndietro,
@@ -87,8 +86,8 @@ class PianificaPercorso(
         scopri(dove)
     }
 
-    /** La linea del percorso, da mettere sopra la mappa in quest'ordine. */
-    val linee: List<Polyline> = lineePercorso(activity)
+    /** La linea del percorso, da mettere sopra la mappa. */
+    val linea = StratoPercorso(activity)
 
     private val motore = MotorePercorsi(archivio.cartella, File(activity.noBackupFilesDir, "regole"))
     private val ricordo = Registrazione.percorsoAperto(activity)
@@ -311,7 +310,7 @@ class PianificaPercorso(
         motore.interrompi()
         segni.mostra(nuovo.tappe)
         segnaPosto(null)
-        disegna(null)
+        linea.mostra(null)
         Registrazione.percorso = null
         ricorda { ricorda(nuovo.tappe) }
         annulla.visibility = if (storia.puoAnnullare) View.VISIBLE else View.GONE
@@ -348,7 +347,7 @@ class PianificaPercorso(
     }
 
     private fun mostra(percorso: Percorso, tappe: List<Punto>) {
-        disegna(percorso)
+        linea.mostra(percorso)
         Registrazione.percorso = percorso
         val fuori = if (tappe.isEmpty()) 0.0 else percorso.distanzaDalleTappe(tappe)
         scrivi(
@@ -551,15 +550,6 @@ class PianificaPercorso(
         azione.visibility = if (pulsante == null) View.GONE else View.VISIBLE
         pulsante?.let(azione::setText)
         azione.setOnClickListener { alTocco() }
-    }
-
-    private fun disegna(percorso: Percorso?) {
-        val punti = percorso?.punti.orEmpty().map { it.punto.suMappa() }
-        for (linea in linee) {
-            linea.clear()
-            linea.addPoints(punti)
-        }
-        mappa.layerManager.redrawLayers()
     }
 
     /** Fa un lavoro lungo e ne riporta l'esito, se intanto non è arrivata un'altra richiesta. */

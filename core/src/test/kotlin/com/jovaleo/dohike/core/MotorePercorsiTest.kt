@@ -1,6 +1,7 @@
 package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -94,8 +95,35 @@ class MotorePercorsiTest {
     @Test
     fun `misura i tratti senza difficolta indicata`() {
         val percorso = motore.calcola(listOf(stazzema, foceDiValli))
-        assertTrue(percorso.senzaDifficoltaM > 0)
+        // Quanti ne conta anche BRouter, sommando i tratti.
+        assertEquals(1806.0, percorso.senzaDifficoltaM, 1.0)
         assertTrue(percorso.senzaDifficoltaM < percorso.distanzaM)
+    }
+
+    @Test
+    fun `dice dove la difficolta non e indicata`() {
+        val percorso = motore.calcola(listOf(stazzema, foceDiValli))
+        fun List<PuntoPercorso>.passaDa(luogo: Punto) = any { it.punto.distanzaDa(luogo) < 10 }
+        // La mulattiera sotto Stazzema non ce l'ha, il sentiero che sale a Foce di Valli sì.
+        val mulattiera = Punto(44.00022, 10.30772)
+        val salita = Punto(44.02582, 10.31667)
+        assertTrue(percorso.punti.passaDa(mulattiera) && percorso.punti.passaDa(salita))
+        assertTrue(percorso.senzaDifficolta.any { it.passaDa(mulattiera) })
+        assertFalse(percorso.senzaDifficolta.any { it.passaDa(salita) })
+    }
+
+    @Test
+    fun `tornando dalla stessa strada i pezzi senza difficolta restano separati`() {
+        val giro = motore.calcola(listOf(stazzema, foceDiValli, stazzema))
+        for (pezzo in giro.senzaDifficolta) {
+            // Punti uno dopo l'altro: altrimenti la linea salterebbe dall'andata al ritorno.
+            val inizio = giro.punti.indexOf(pezzo.first())
+            assertEquals(giro.punti.subList(inizio, inizio + pezzo.size), pezzo)
+        }
+        val (andata, ritorno) = giro.senzaDifficolta.partition { it.last().distanzaM <= giro.distanzaM / 2 }
+        fun metri(pezzi: List<List<PuntoPercorso>>) = pezzi.sumOf { it.last().distanzaM - it.first().distanzaM }
+        assertTrue(metri(andata) > 0)
+        assertEquals(metri(andata), metri(ritorno), 5.0)
     }
 
     @Test
