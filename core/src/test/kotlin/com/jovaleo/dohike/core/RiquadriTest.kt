@@ -11,9 +11,13 @@ class RiquadriTest {
     fun `nei riquadri si legge tutto, con il tema chiaro e con quello scuro`() {
         for (tema in ColoriApp.entries) {
             val fondo = tema["riquadro"]
-            for (scritta in listOf("testo_pannello", "testo_secondario", "accento", "avviso")) {
+            for (scritta in listOf("testo_pannello", "testo_secondario", "accento", "avviso", "linea_posizione")) {
                 val quanto = contrasto(sopra(tema[scritta], fondo), fondo)
                 assertTrue("$tema, $scritta: $quanto", quanto >= 4.5)
+            }
+            for (punto in listOf("linea_partenza", "linea_intermedio", "linea_arrivo")) {
+                val quanto = contrasto(tema[punto], fondo)
+                assertTrue("$tema, $punto: $quanto", quanto >= 3)
             }
             val presa = contrasto(sopra(tema["presa"], fondo), fondo)
             assertTrue("$tema: $presa", presa >= 1.6)

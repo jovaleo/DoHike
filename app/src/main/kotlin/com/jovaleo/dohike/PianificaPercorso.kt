@@ -75,6 +75,7 @@ class PianificaPercorso(
     private val avvisoBreve: TextView = pannello.findViewById(R.id.avviso_breve)
     private val gradiCai: TextView = pannello.findViewById(R.id.gradi_cai)
     private val profilo: ProfiloView = pannello.findViewById(R.id.profilo)
+    private val posizione: LineaPosizione = pannello.findViewById(R.id.linea_posizione)
     private val chilometri: TextView = pannello.findViewById(R.id.chilometri)
     private val esporta: View = pannello.findViewById(R.id.esporta)
     private val cancella: View = pannello.findViewById(R.id.cancella)
@@ -220,9 +221,18 @@ class PianificaPercorso(
         }
     }
 
-    /** Durante l'uscita segna sul profilo dove si è arrivati. */
+    /** Segna nel pannello dove si è lungo il percorso e quanto manca, anche senza registrare. Da lontano non serve. */
     fun segnaDoveSono(situazione: Situazione?) {
-        profilo.doveSono = situazione?.takeIf { it.sulPercorso }?.fattiM
+        val dove = situazione?.takeIf { it.lontanoM <= TROPPO_LONTANO_M }?.let { DoveSono(it, it.daDire(Registrazione.adesso)) }
+        profilo.doveSono = dove
+        posizione.doveSono = dove
+        mostraPosizione()
+    }
+
+    /** Quando si vede il profilo la posizione è lì. */
+    private fun mostraPosizione() {
+        val serve = daEsportare != null && posizione.doveSono != null && profilo.visibility != View.VISIBLE
+        posizione.visibility = if (serve) View.VISIBLE else View.GONE
     }
 
     /** Mette un segno sul posto cercato, finché non si cambia il percorso o si preme indietro. */
@@ -350,6 +360,7 @@ class PianificaPercorso(
         val daCancellare = percorso != null || itinerario.tappe.isNotEmpty()
         dettagli.visibility = if (intero && daCancellare) View.VISIBLE else View.GONE
         profilo.visibility = if (percorso?.conQuote == true && intero) View.VISIBLE else View.GONE
+        mostraPosizione()
         suggerimento.visibility = if (appenaDiRitorno) View.VISIBLE else View.GONE
         // Dove sopra o sotto il messaggio non c'è altro, lo spazio dal bordo lo mette lui.
         val spazio = activity.resources.getDimensionPixelSize(R.dimen.spazio_pannello)
@@ -448,6 +459,7 @@ class PianificaPercorso(
         mostraComandi(percorso)
         mostraDifficolta(percorso)
         profilo.mostra(percorso, tappe)
+        posizione.mostra(percorso, tappe)
         mettiInVista()
     }
 
@@ -696,6 +708,9 @@ class PianificaPercorso(
     companion object {
         private val ORA: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
         private const val LONTANO_M = 250.0
+
+        /** Un'ora di cammino: oltre, quanto manca lungo il percorso non interessa ancora. */
+        private const val TROPPO_LONTANO_M = 4_000.0
 
         /** Sotto i 5 metri la distanza si scriverebbe "0 m". */
         const val MINIMO_DA_SEGNALARE_M = 5.0

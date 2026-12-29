@@ -28,5 +28,10 @@
     <color name="grado_difficile">#C01245</color>
     <color name="grado_ignoto">#7A7A7A</color>
     <color name="grado_strada">#7F8A93</color>
+    <!-- Dove si è lungo il percorso, nel pannello, e i punti scelti sulla linea che si vede quando è chiuso. -->
+    <color name="linea_posizione">@color/blu_posizione</color>
+    <color name="linea_partenza">@color/partenza</color>
+    <color name="linea_intermedio">@color/percorso</color>
+    <color name="linea_arrivo">@color/arrivo</color>
     <color name="fondo_segno">@android:color/transparent</color>
 </resources>

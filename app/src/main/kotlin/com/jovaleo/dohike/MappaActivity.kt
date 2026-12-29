@@ -518,6 +518,7 @@ class MappaActivity : Activity(), LocationListener {
         val primaVolta = ultimaPosizione == null
         ultimaPosizione = punto
         segnoPosizione.setPosition(punto.latitude, punto.longitude, location.accuracy)
+        Registrazione.guarda(location)
         if (segui) {
             if (primaVolta) vista.avvicina(punto) else vista.centra(punto)
         }
