@@ -59,7 +59,7 @@ object Gpx {
 
     /**
      * Un percorso da seguire: la traccia del file o, se non c'è, la rotta.
-     * Un GPX non dice la difficoltà dei sentieri, quindi risulta tutta non indicata.
+     * Un GPX non dice né la difficoltà né se i sentieri sono segnati: potrebbero esserlo tutti.
      */
     fun leggiPercorso(file: InputStream): Percorso {
         val documento = apri(file)
@@ -72,7 +72,8 @@ object Gpx {
             PuntoPercorso(punto, distanza, quota(nodo))
         }
         val (salita, discesa) = dislivelli(punti.mapNotNull { it.quotaM })
-        return Percorso(punti, distanza, salita, discesa, senzaDifficolta = listOf(punti), difficolta = null)
+        val tutto = PezzoPercorso(0.0, distanza, Grado.IGNOTO, segnato = true)
+        return Percorso(punti, distanza, salita, discesa, listOf(tutto))
     }
 
     private fun apri(file: InputStream): Document = try {

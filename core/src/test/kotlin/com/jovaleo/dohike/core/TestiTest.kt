@@ -46,6 +46,14 @@ class TestiTest {
         scritto("1 gennaio 2027", Testi.giorno(Instant.parse("2026-12-31T23:30:00Z"), roma))
     }
 
+    @Test
+    fun `i sentieri del CAI si scrivono una volta sola, con il grado`() {
+        fun pezzo(cai: String, grado: Grado) = PezzoPercorso(0.0, 100.0, grado, segnato = true, cai = cai)
+        val pezzi = listOf(pezzo("119", Grado.E), pezzo("SAV", Grado.EE), pezzo("119", Grado.E))
+        assertEquals("119\u00A0(E), SAV\u00A0(EE)", Testi.sentieri(pezzi))
+        assertEquals("", Testi.sentieri(emptyList()))
+    }
+
     /** Lo spazio tra il numero e l'unità è di quelli che non lasciano andare a capo. */
     private fun scritto(atteso: String, testo: String) = assertEquals(atteso.replace(' ', '\u00A0'), testo)
 }

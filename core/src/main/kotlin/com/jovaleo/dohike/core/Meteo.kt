@@ -1,8 +1,6 @@
 package com.jovaleo.dohike.core
 
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
@@ -56,24 +54,9 @@ class Meteo(
         val prima = salvate[richiesta]
         if (prima != null && adesso - prima.quando < UN_ORA) return prima.previsioni
         return try {
-            scarica(richiesta).also { salvate[richiesta] = Salvate(adesso, it) }
+            leggi(chiediTesto(richiesta)).also { salvate[richiesta] = Salvate(adesso, it) }
         } catch (e: IOException) {
             prima?.previsioni ?: throw e
-        }
-    }
-
-    private fun scarica(richiesta: String): Previsioni {
-        val collegamento = URL(richiesta).openConnection() as HttpURLConnection
-        // In montagna la rete è lenta, e intanto non si aspetta: la riga compare quando arriva.
-        collegamento.connectTimeout = 15_000
-        collegamento.readTimeout = 30_000
-        collegamento.setRequestProperty("User-Agent", "DoHike (app personale per Android)")
-        try {
-            val risposta = collegamento.responseCode
-            if (risposta != HttpURLConnection.HTTP_OK) throw IOException("Il server risponde $risposta")
-            return leggi(collegamento.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8))
-        } finally {
-            collegamento.disconnect()
         }
     }
 

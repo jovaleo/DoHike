@@ -27,8 +27,8 @@ La chiave di firma non sta nel repository. Servono due segreti (Settings > Secre
 
 ## Licenza
 
-Il codice di DoHike è open source, con licenza [MIT](LICENSE). Le parti di altri tengono la loro: BRouter (MIT), Mapsforge (LGPL 3), AndroidSVG e Kotlin (Apache 2.0), i dati ricavati da OpenStreetMap (ODbL 1.0). Si leggono tutte nell'app, in Mappe > Note legali.
+Il codice di DoHike è open source, con licenza [MIT](LICENSE). Le parti di altri tengono la loro: BRouter (MIT), Mapsforge (LGPL 3), AndroidSVG e Kotlin (Apache 2.0), i dati ricavati da OpenStreetMap (ODbL 1.0). Si leggono tutte nell'app, nel menu, in «Informazioni».
 
 ## Da dove vengono le mappe
 
-Dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) e contributori. Mappa [OpenTopoMap](https://opentopomap.org) (CC-BY-SA), qui schiarita, percorsi segnati [Waymarked Trails](https://hiking.waymarkedtrails.org) (CC-BY-SA), qui tutti in rosso, libreria [Mapsforge](https://github.com/mapsforge/mapsforge) (LGPL 3). Mappe senza rete [OpenAndroMaps](https://www.openandromaps.org) ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it)). Percorsi calcolati con [BRouter](https://github.com/abrensch/brouter) (MIT) e i suoi dati, ricavati da OpenStreetMap. Ricerca dei posti [Nominatim](https://nominatim.org), previsioni [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+Dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) e contributori. Mappa [OpenTopoMap](https://opentopomap.org) (CC-BY-SA), qui schiarita, percorsi segnati e gradi del CAI [Waymarked Trails](https://hiking.waymarkedtrails.org) (CC-BY-SA), qui tutti in rosso, libreria [Mapsforge](https://github.com/mapsforge/mapsforge) (LGPL 3). Mappe senza rete [OpenAndroMaps](https://www.openandromaps.org) ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.it)). Percorsi calcolati con [BRouter](https://github.com/abrensch/brouter) (MIT) e i suoi dati, ricavati da OpenStreetMap. Ricerca dei posti [Nominatim](https://nominatim.org), previsioni [Open-Meteo](https://open-meteo.com) (CC BY 4.0).

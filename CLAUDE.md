@@ -26,5 +26,5 @@ Dati dell'app: `applicationId` = `com.jovaleo.dohike`, Android minimo 13 (API 33
 - Una fase della specifica, o una correzione, per pull request.
 - Nomi di classi e funzioni in italiano (`StimaTempi`, `FontiMappa`); testi dell'interfaccia in italiano.
 - La logica sta in `core`, con i suoi test; `app` contiene schermate, mappa e sensori.
-- Le mappe online sono servizi di volontari: niente scaricamenti in massa, e la scritta con le fonti resta sempre visibile.
+- Le mappe online sono servizi di volontari: niente scaricamenti in massa. Le fonti vanno sempre citate: la scritta sulla mappa si vede almeno 5 secondi, poi si leggono nel menu, in «Informazioni». Sull'immagine da condividere restano.
 - Il repository è pubblico: nessun segreto e nessun dato personale, nemmeno nei messaggi dei commit, nelle pull request e nei registri di GitHub Actions. Niente nomi, indirizzi, posizioni vicino a casa, foto o tracce GPX vere. Per le prove usa la zona della Pania della Croce.

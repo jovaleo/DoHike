@@ -94,7 +94,7 @@ class AvanzamentoTest {
             PuntoPercorso(punto, distanza, quota(i))
         }
         val (salita, discesa) = dislivelli(conDistanza.mapNotNull { it.quotaM })
-        return Percorso(conDistanza, distanza, salita, discesa, emptyList(), null)
+        return Percorso(conDistanza, distanza, salita, discesa, emptyList())
     }
 
     private companion object {

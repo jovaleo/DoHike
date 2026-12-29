@@ -11,7 +11,6 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.widget.ArrayAdapter
-import android.widget.TextView
 import android.widget.Toast
 import com.jovaleo.dohike.core.ArchivioMappe
 import com.jovaleo.dohike.core.ArchivioZone
@@ -55,8 +54,7 @@ class Mappe(
 
     val staScaricando get() = scaricamento != null
 
-    /** Si aprono dallo stesso elenco delle mappe. */
-    val noteLegali = NoteLegali(activity, memoria)
+    private val scrittaFonti = ScrittaFonti(activity.findViewById(R.id.fonti))
 
     /** La mappa disegnata dal telefono, se la si sta usando. */
     private var salvata: TileRendererLayer? = null
@@ -84,7 +82,6 @@ class Mappe(
         scaricamento?.set(true)
         scaricamento = null
         finestra?.dismiss()
-        noteLegali.chiudi()
         lavori.shutdown()
         controlli.shutdown()
     }
@@ -112,8 +109,7 @@ class Mappe(
             strati.add(strati.indexOfFirst { it is StratoTappe }, nuovi)
         }
         online.forEach { it.setVisible(salvata == null) }
-        activity.findViewById<TextView>(R.id.fonti)
-            .setText(if (salvata == null) R.string.fonti_mappa else R.string.fonti_mappa_salvata)
+        scrittaFonti.mostra(if (salvata == null) R.string.fonti_mappa else R.string.fonti_mappa_salvata)
         mappa.layerManager.redrawLayers()
     }
 
@@ -163,7 +159,6 @@ class Mappe(
         righe += Riga({ activity.getString(R.string.legenda) }) {
             finestra = Legenda(activity).apri(mappaSalvata = salvata != null)
         }
-        righe += Riga({ activity.getString(R.string.note_legali) }) { noteLegali.apriElenco() }
 
         val costruita = AlertDialog.Builder(activity)
         val elenco = ArrayAdapter<CharSequence>(costruita.context, R.layout.riga_mappe)

@@ -7,7 +7,7 @@
     <color name="sfondo_fonti">#CCFFFFFF</color>
     <color name="testo_fonti">#DE000000</color>
     <color name="percorso">#7B1FA2</color>
-    <!-- Dentro la linea del percorso, dove non si sa la difficoltà del sentiero. -->
+    <!-- Dentro la linea del percorso, dove la difficoltà può superare il limite. -->
     <color name="percorso_ignoto">#D8A4FF</color>
     <color name="bordo_percorso">#CCFFFFFF</color>
     <color name="alone_tappa">#337B1FA2</color>
@@ -22,7 +22,11 @@
     <color name="accento">@color/verde</color>
     <color name="avviso">#B23C00</color>
     <color name="presa">#42000000</color>
-    <color name="profilo">@color/percorso</color>
-    <color name="sotto_profilo">#337B1FA2</color>
+    <!-- Il profilo: vedi ColoriGradi. -->
+    <color name="grado_facile">#1FA380</color>
+    <color name="grado_medio">#D07E00</color>
+    <color name="grado_difficile">#C01245</color>
+    <color name="grado_ignoto">#7A7A7A</color>
+    <color name="grado_strada">#7F8A93</color>
     <color name="fondo_segno">@android:color/transparent</color>
 </resources>

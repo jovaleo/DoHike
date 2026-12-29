@@ -15,11 +15,39 @@ class RiquadriTest {
                 val quanto = contrasto(sopra(tema[scritta], fondo), fondo)
                 assertTrue("$tema, $scritta: $quanto", quanto >= 4.5)
             }
-            for (disegno in listOf("presa", "profilo")) {
-                val quanto = contrasto(sopra(tema[disegno], fondo), fondo)
-                assertTrue("$tema, $disegno: $quanto", quanto >= 1.6)
-            }
+            val presa = contrasto(sopra(tema["presa"], fondo), fondo)
+            assertTrue("$tema: $presa", presa >= 1.6)
         }
+    }
+
+    @Test
+    fun `nel profilo si vedono tutte le linee, e i gradi scritti sotto si leggono`() {
+        for (tema in ColoriApp.entries) for (impegno in Impegno.entries) {
+            val fondo = tema["riquadro"]
+            val linea = contrasto(tema.di(impegno), fondo)
+            assertTrue("$tema, $impegno: $linea", linea >= 3)
+            // Dove non si sa ci sono le righe, e la scritta ha il suo fondo.
+            if (impegno == Impegno.IGNOTO) continue
+            val scritta = contrasto(sopra(tema["testo_pannello"], tema.sotto(impegno)), tema.sotto(impegno))
+            assertTrue("$tema, $impegno: $scritta", scritta >= 4.5)
+        }
+    }
+
+    @Test
+    fun `nel profilo i gradi non si confondono`() {
+        val conosciuti = Impegno.entries - Impegno.IGNOTO
+        for (tema in ColoriApp.entries) for (uno in conosciuti) for (altro in conosciuti - uno) {
+            val quanto = distanza(tema.sotto(uno), tema.sotto(altro))
+            assertTrue("$tema, $uno e $altro: $quanto", quanto >= 25)
+        }
+    }
+
+    private fun ColoriApp.di(impegno: Impegno) = get("grado_" + impegno.name.lowercase())
+
+    /** Il colore che si vede sotto la linea del profilo. */
+    private fun ColoriApp.sotto(impegno: Impegno): Int {
+        val copre = (COLORE_PROFILO * 255).toInt()
+        return sopra(di(impegno) and 0xFFFFFF or (copre shl 24), get("riquadro"))
     }
 
     @Test

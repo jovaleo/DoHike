@@ -19,14 +19,13 @@ class Vista(activity: Activity, private val mappa: MapView) {
 
     private val sopra: View = activity.findViewById(R.id.sopra_mappa)
     private val inAlto: View = activity.findViewById(R.id.in_alto)
-    private val fonti: View = activity.findViewById(R.id.fonti)
     private val pannello: View = activity.findViewById(R.id.pannello)
     private val bordo = activity.resources.getDimensionPixelSize(R.dimen.bordo_vista)
     private val posizione = mappa.model.mapViewPosition
 
     /** La parte di mappa che si vede, in pixel dello schermo. */
     val libera: Rect
-        get() = Rect(sopra.left, sopra.top + inAlto.bottom, sopra.right, sopra.bottom - fonti.height)
+        get() = Rect(sopra.left, sopra.top + inAlto.bottom, sopra.right, sopra.bottom)
 
     /** Il punto della mappa in mezzo alla parte che si vede. */
     val centro: Punto

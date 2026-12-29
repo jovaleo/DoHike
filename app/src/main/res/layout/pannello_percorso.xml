@@ -106,7 +106,7 @@
                         android:background="@drawable/sfondo_difficolta"
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
-                        android:textColor="@android:color/white"
+                        android:textColor="@color/testo_pannello"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -145,70 +145,100 @@
         android:layout_gravity="end"
         android:text="@string/scarica" />
 
-    <ScrollView
+    <!-- Se lo spazio non basta scorrono i testi: i pulsanti restano in vista. -->
+    <LinearLayout
         android:id="@+id/dettagli"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/avviso"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="@color/avviso"
-                android:textSize="15sp" />
-
-            <!-- Compare quando arrivano le previsioni; toccandola si vedono le prossime ore. -->
-            <TextView
-                android:id="@+id/meteo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?android:attr/selectableItemBackground"
-                android:paddingVertical="6dp"
-                android:textColor="@color/testo_pannello"
-                android:textSize="15sp"
-                android:visibility="gone" />
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <LinearLayout
-                style="?android:attr/buttonBarStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
-                <!-- Stretti perché ci stiano tutti e tre anche con il telefono in orizzontale. -->
-                <Button
-                    android:id="@+id/condividi"
-                    style="?android:attr/buttonBarButtonStyle"
-                    android:layout_width="wrap_content"
+                <!-- Quanta strada c'è di ogni grado, con i colori del profilo: lo scrive ColoriGradi. -->
+                <TextView
+                    android:id="@+id/chilometri"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="@string/condividi" />
+                    android:lineSpacingExtra="3dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="@color/testo_pannello"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
 
-                <Button
-                    android:id="@+id/esporta"
-                    style="?android:attr/buttonBarButtonStyle"
-                    android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/avviso"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="@string/esporta" />
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/avviso"
+                    android:textSize="15sp" />
 
-                <Button
-                    android:id="@+id/cancella"
-                    style="?android:attr/buttonBarButtonStyle"
-                    android:layout_width="wrap_content"
+                <!-- I sentieri del CAI da cui viene il grado, dove manca quello svizzero. -->
+                <TextView
+                    android:id="@+id/gradi_cai"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="@string/cancella" />
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/testo_pannello"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+
+                <!-- Compare quando arrivano le previsioni; toccandola si vedono le prossime ore. -->
+                <TextView
+                    android:id="@+id/meteo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:paddingVertical="6dp"
+                    android:textColor="@color/testo_pannello"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
             </LinearLayout>
+        </ScrollView>
+
+        <LinearLayout
+            style="?android:attr/buttonBarStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <!-- Stretti perché ci stiano tutti e tre anche con il telefono in orizzontale. -->
+            <Button
+                android:id="@+id/condividi"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/condividi" />
+
+            <Button
+                android:id="@+id/esporta"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/esporta" />
+
+            <Button
+                android:id="@+id/cancella"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/cancella" />
         </LinearLayout>
-    </ScrollView>
+    </LinearLayout>
 </com.jovaleo.dohike.Pannello>

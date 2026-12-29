@@ -1,6 +1,7 @@
 package com.jovaleo.dohike.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PercorsoTest {
@@ -14,7 +15,7 @@ class PercorsoTest {
             if (i > 0) metri += punto.distanzaDa(punti[i - 1])
             PuntoPercorso(punto, metri, 1000.0)
         }
-        return Percorso(conMetri, metri, 0.0, 0.0, emptyList(), null)
+        return Percorso(conMetri, metri, 0.0, 0.0, emptyList())
     }
 
     private fun controlla(attesi: List<Double>, percorso: Percorso, tappe: List<Punto>) {
@@ -49,6 +50,71 @@ class PercorsoTest {
     @Test
     fun `la stessa tappa due volte di fila sta nello stesso posto`() {
         controlla(listOf(0.0, 4.0, 4.0, 10.0), salita, listOf(su(0), su(4), su(4), su(10)))
+    }
+
+    // I pezzi
+
+    private fun a(pezzi: List<Pair<Int, Grado>>): Percorso {
+        var fine = 0.0
+        return salita.copy(
+            pezzi = pezzi.map { (lungo, grado) -> PezzoPercorso(fine, fine + lungo, grado).also { fine = it.aM } },
+        )
+    }
+
+    private fun List<PezzoPercorso>.scritti() = map { (it.aM - it.daM).toInt() to it.grado }
+
+    @Test
+    fun `il grado e il piu alto che si conosce`() {
+        assertNull(a(listOf(100 to Grado.STRADA, 100 to Grado.IGNOTO)).grado)
+        assertEquals(Grado.T2, a(listOf(100 to Grado.E, 100 to Grado.T2, 100 to Grado.T1, 100 to Grado.IGNOTO)).grado)
+        assertEquals(Grado.E, a(listOf(100 to Grado.T1, 100 to Grado.E, 100 to Grado.STRADA)).grado)
+        assertEquals(Grado.EE, a(listOf(100 to Grado.EE, 100 to Grado.T2)).grado)
+    }
+
+    @Test
+    fun `conta i metri di ogni grado, dal piu facile`() {
+        val vario = a(listOf(100 to Grado.STRADA, 200 to Grado.T2, 50 to Grado.IGNOTO, 300 to Grado.T1, 400 to Grado.T2))
+        assertEquals(
+            listOf(Grado.T1 to 300.0, Grado.T2 to 600.0, Grado.IGNOTO to 50.0, Grado.STRADA to 100.0),
+            vario.metriPerGrado.toList(),
+        )
+    }
+
+    @Test
+    fun `distingue quello che puo superare il limite`() {
+        val noto = PezzoPercorso(0.0, 100.0, Grado.T2)
+        val ignoto = PezzoPercorso(100.0, 200.0, Grado.IGNOTO)
+        val facile = PezzoPercorso(200.0, 300.0, Grado.E, segnato = true, cai = "7")
+        val difficile = PezzoPercorso(300.0, 400.0, Grado.EE, segnato = true, cai = "SAV")
+        val percorso = salita.copy(pezzi = listOf(noto, ignoto, facile, difficile))
+        assertEquals(listOf(ignoto), percorso.ignoti)
+        assertEquals(listOf(facile), percorso.entroIlLimite)
+        assertEquals(listOf(difficile), percorso.perEsperti)
+    }
+
+    @Test
+    fun `nel profilo spariscono i pezzi troppo corti per vedersi`() {
+        val vario = a(listOf(500 to Grado.T1, 20 to Grado.STRADA, 300 to Grado.T1, 600 to Grado.T2, 10 to Grado.IGNOTO))
+        assertEquals(listOf(820 to Grado.T1, 610 to Grado.T2), vario.fasce(50.0).scritti())
+        assertEquals(vario.pezzi, vario.fasce(5.0))
+        // Vince il più lungo accanto, non il primo.
+        assertEquals(listOf(130 to Grado.T2), a(listOf(30 to Grado.T1, 100 to Grado.T2)).fasce(50.0).scritti())
+    }
+
+    @Test
+    fun `nel profilo tanti pezzetti diventano quello che c'e di piu`() {
+        val misto = a(List(20) { if (it % 2 == 0) 40 to Grado.T1 else 30 to Grado.STRADA })
+        assertEquals(listOf(700 to Grado.T1), misto.fasce(100.0).scritti())
+        assertEquals(emptyList<PezzoPercorso>(), a(emptyList()).fasce(100.0))
+    }
+
+    @Test
+    fun `nel profilo conta solo il grado`() {
+        val due = listOf(
+            PezzoPercorso(0.0, 500.0, Grado.E, segnato = true, cai = "7"),
+            PezzoPercorso(500.0, 900.0, Grado.E, segnato = true, cai = "119"),
+        )
+        assertEquals(listOf(PezzoPercorso(0.0, 900.0, Grado.E)), salita.copy(pezzi = due).fasce(50.0))
     }
 
     private companion object {

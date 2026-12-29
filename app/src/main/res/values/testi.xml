@@ -86,7 +86,8 @@
     <string name="apri_dettagli">Mostra i dettagli del percorso</string>
     <string name="chiudi_dettagli">Nascondi i dettagli del percorso</string>
     <string name="senza_difficolta_breve">⚠ Difficoltà ignota: %1$s</string>
-    <string name="senza_difficolta_immagine">⚠ Difficoltà ignota dove la linea è chiara: %1$s</string>
+    <string name="per_esperti_breve">⚠ Per esperti: %1$s</string>
+    <string name="oltre_il_limite_immagine">⚠ Difficoltà ignota o per esperti dove la linea è chiara: %1$s</string>
     <string name="maltempo">⚠ Meteo: %1$s</string>
     <string name="nord_in_alto">Rimetti il nord in alto</string>
     <string name="mappe">Mappe</string>
@@ -133,7 +134,13 @@
     <string name="fino_a_difficolta">Difficoltà fino a %1$s</string>
     <string name="fuori_dai_sentieri">Un punto è a %1$s dal sentiero più vicino: quel tratto non è compreso.</string>
     <string name="senza_quote">Nel file mancano le quote: il tempo vale solo in piano.</string>
-    <string name="senza_difficolta">Attenzione: %1$s di sentiero senza difficoltà indicata, dove la linea è chiara. Lì il limite %2$s non è garantito.</string>
+    <string name="avviso_difficolta">Attenzione: %1$s, dove la linea è chiara. Lì il limite %2$s non è garantito.</string>
+    <string name="senza_difficolta">%1$s di sentiero senza difficoltà indicata</string>
+    <string name="per_esperti">%1$s di sentieri da esperti per il CAI, %2$s</string>
+    <string name="gradi_cai">Per %1$s il grado è quello del CAI: %2$s. Di solito non supera %3$s.</string>
+    <string name="strada">strada</string>
+    <string name="difficolta_ignota">difficoltà ignota</string>
+    <string name="grado_e_distanza">%1$s: %2$s</string>
     <string name="profilo">Profilo altimetrico: da %1$s a %2$s di quota</string>
     <string name="meteo_ora">Meteo da adesso: %1$s. Tramonto %2$s ›</string>
     <string name="meteo_titolo">Meteo a %1$s di quota</string>
@@ -160,7 +167,10 @@
     <string name="errore_troppo_lungo">Il percorso è troppo lungo da calcolare: aggiungi un punto intermedio o avvicina l\'arrivo.</string>
     <string name="errore_percorso">Non riesco a calcolare il percorso.</string>
 
-    <string name="note_legali">Note legali</string>
+    <string name="informazioni">Informazioni</string>
+    <string name="nome_e_versione">DoHike %1$s</string>
+    <string name="fonti">Mappe e dati: da dove vengono</string>
+    <string name="testo_fonti">Mappa online: dati © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap e contributori</a>, SRTM; disegno © <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>), con i colori un po\' cambiati.\n\nSentieri segnati sulla mappa online: © <a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/de/">CC BY-SA 3.0 DE</a>), con i colori cambiati. Da lì vengono anche i gradi del CAI, che sono dati di OpenStreetMap.\n\nMappa salvata sul telefono: <a href="https://www.openandromaps.org">OpenAndroMaps</a> (<a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>), con dati di OpenStreetMap. Lo stile è di DoHike.\n\nPercorsi e quote: dati di OpenStreetMap preparati da <a href="https://brouter.de">BRouter</a>.\n\nRicerca dei posti: <a href="https://nominatim.org">Nominatim</a>, con dati di OpenStreetMap.\n\nMeteo: <a href="https://open-meteo.com">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).\n\nI dati di OpenStreetMap si possono usare con la licenza <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</string>
     <string name="nome_e_licenza">%1$s · %2$s</string>
     <string name="avvertenza">Avvertenza</string>
     <!-- La stessa del README. -->
@@ -174,11 +184,18 @@
     <string name="legenda_intermedio">Punto intermedio</string>
     <string name="legenda_arrivo">Arrivo</string>
     <string name="legenda_percorso">Percorso calcolato</string>
-    <string name="legenda_percorso_ignoto">Percorso dove la difficoltà non è indicata, o importato da un file</string>
+    <string name="legenda_percorso_ignoto">Percorso dove la difficoltà non si sa, o per il CAI è da esperti</string>
     <string name="legenda_traccia">Strada fatta durante l\'uscita</string>
     <string name="legenda_posizione">Dove sei</string>
     <string name="legenda_foto">Foto: toccala per aprirla</string>
     <string name="legenda_cercato">Posto trovato con la ricerca</string>
+    <string name="legenda_profilo">Colori del profilo</string>
+    <string name="legenda_profilo_facile">T1, o T del CAI: facile</string>
+    <string name="legenda_profilo_medio">T2, o E del CAI: escursione in montagna</string>
+    <string name="legenda_profilo_difficile">Da T3 in su, o EE ed EEA del CAI: per esperti</string>
+    <string name="legenda_profilo_ignoto">Sentiero di cui non si sa la difficoltà</string>
+    <string name="legenda_profilo_strada">Strada, forestale o ciclabile</string>
+    <string name="legenda_profilo_cai">Il grado del CAI vale per tutto il sentiero: è quello del suo punto più difficile.</string>
     <string name="legenda_cai">Sentieri segnati del CAI</string>
     <string name="legenda_cai_t">T: turistico</string>
     <string name="legenda_cai_e">E: escursionistico</string>

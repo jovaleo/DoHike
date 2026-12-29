@@ -44,6 +44,10 @@ object Testi {
         )
     }
 
+    /** I sentieri del CAI che danno il grado a questi pezzi, ognuno una volta: per esempio "119 (E), SAV (EE)". */
+    fun sentieri(pezzi: List<PezzoPercorso>): String =
+        pezzi.map { unito("${it.cai} (${it.grado})") }.distinct().joinToString(", ")
+
     /** I byte in megabyte interi, almeno 1, o in gigabyte: per esempio "81 MB" o "1,5 GB". */
     fun peso(byte: Long): String = unito(
         if (byte < 1_000_000_000) "${maxOf(1, (byte / 1_000_000.0).roundToInt())} MB"

@@ -7,12 +7,19 @@ import android.graphics.Path
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
+import com.jovaleo.dohike.core.Grado
+import com.jovaleo.dohike.core.Impegno
 import com.jovaleo.dohike.core.Percorso
+import com.jovaleo.dohike.core.PezzoPercorso
 import com.jovaleo.dohike.core.Punto
 import com.jovaleo.dohike.core.Testi
+import kotlin.math.abs
 import kotlin.math.hypot
 
-/** Il profilo altimetrico: la strada in orizzontale, la quota in verticale, con i punti scelti numerati come sulla mappa. */
+/**
+ * Il profilo altimetrico: la strada in orizzontale, la quota in verticale, con i punti scelti numerati come sulla mappa.
+ * Il colore dice quanto è difficile, e dove c'è posto anche una scritta.
+ */
 class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, attributi) {
 
     private class Quota(val distanzaM: Double, val quotaM: Double)
@@ -23,13 +30,19 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
     /** I punti scelti, nell'ordine in cui si percorrono. */
     private var tappe: List<Quota> = emptyList()
 
+    private val colori = ColoriGradi(context)
+    private val pennelli = Impegno.entries.associateWith { colori.pennello(it) }
     private val linea = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(2f)
         strokeJoin = Paint.Join.ROUND
-        color = context.getColor(R.color.profilo)
     }
-    private val sotto = Paint().apply { color = context.getColor(R.color.sotto_profilo) }
+    private val sigle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = resources.getDimension(R.dimen.sigle_profilo)
+        textAlign = Paint.Align.CENTER
+        color = context.getColor(R.color.testo_pannello)
+    }
+    private val sottoSigla = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.riquadro) }
     private val scritte = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = resources.getDimension(R.dimen.scritte_profilo)
         color = context.getColor(R.color.testo_secondario)
@@ -75,7 +88,8 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (quote.size < 2) return
+        val percorso = percorso
+        if (percorso == null || quote.size < 2) return
 
         val minima = quote.minOf { it.quotaM }
         val massima = quote.maxOf { it.quotaM }
@@ -89,32 +103,45 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         // Se lo spazio è poco conta di più la linea: le quote non si scrivono.
         val conQuote = width >= dp(130f)
         val sinistra =
-            if (conQuote) maxOf(scritte.measureText(testoAlto), scritte.measureText(testoBasso)) + dp(8f)
+            if (conQuote) maxOf(scritte.measureText(testoAlto), scritte.measureText(testoBasso)) + dp(TONDO + 3f)
             else dp(TONDO)
         // I tondi devono starci tutti anche in cima e all'arrivo.
         val destra = width - dp(TONDO)
         val alto = dp(TONDO)
-        val basso = height - riga - dp(6f)
+        val fondo = height - riga - dp(6f)
+        // Anche dove si è più in basso, sotto la linea resta il posto per scrivere il grado.
+        val basso = fondo - sigle.textSize * 1.35f
 
-        fun x(q: Quota) = (sinistra + (destra - sinistra) * q.distanzaM / lunghezzaM).toFloat()
+        fun x(metri: Double) = (sinistra + (destra - sinistra) * metri / lunghezzaM).toFloat()
         fun y(quotaM: Double) = (basso - (basso - alto) * (quotaM - minima) / altezzaM).toFloat()
 
         contorno.rewind()
         quote.forEachIndexed { i, q ->
-            if (i == 0) contorno.moveTo(x(q), y(q.quotaM)) else contorno.lineTo(x(q), y(q.quotaM))
+            if (i == 0) contorno.moveTo(x(q.distanzaM), y(q.quotaM)) else contorno.lineTo(x(q.distanzaM), y(q.quotaM))
         }
         area.set(contorno)
-        area.lineTo(destra, basso)
-        area.lineTo(sinistra, basso)
+        area.lineTo(destra, fondo)
+        area.lineTo(sinistra, fondo)
         area.close()
-        canvas.drawPath(area, sotto)
-        canvas.drawPath(contorno, linea)
 
-        disegnaTappe(canvas, tappe.map { if (it.quotaM.isNaN()) null else x(it) to y(it.quotaM) })
+        val posti = tappe.map { if (it.quotaM.isNaN()) null else x(it.distanzaM) to y(it.quotaM) }
+        for (fascia in percorso.fasce(minimoM = lunghezzaM * dp(FASCIA) / (destra - sinistra))) {
+            // Uno stacco sottile: così si distinguono anche due gradi con lo stesso colore.
+            val da = if (fascia.daM > 0) x(fascia.daM) + dp(STACCO) / 2 else 0f
+            val a = if (fascia.aM < lunghezzaM) x(fascia.aM) - dp(STACCO) / 2 else width.toFloat()
+            canvas.save()
+            canvas.clipRect(da, 0f, a, fondo)
+            canvas.drawPath(area, pennelli.getValue(fascia.grado.impegno))
+            linea.color = colori.pieno(fascia.grado.impegno)
+            canvas.drawPath(contorno, linea)
+            canvas.restore()
+            scriviSigla(canvas, fascia, maxOf(da, sinistra), minOf(a, destra), fondo, posti)
+        }
+        disegnaTappe(canvas, posti)
 
         doveSono?.let { fatti ->
-            val quota = percorso?.quotaA(fatti) ?: return@let
-            val posto = x(Quota(fatti, quota))
+            val quota = percorso.quotaA(fatti) ?: return@let
+            val posto = x(fatti)
             canvas.drawCircle(posto, y(quota), dp(SEGNO), bordoQui)
             canvas.drawCircle(posto, y(quota), dp(SEGNO - 1.5f), qui)
         }
@@ -129,6 +156,32 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         val fine = Testi.distanza(quote.last().distanzaM)
         canvas.drawText("0", sinistra, sottoLinea, scritte)
         canvas.drawText(fine, destra - scritte.measureText(fine), sottoLinea, scritte)
+    }
+
+    /** Scrive il grado in mezzo alla sua fascia, o di lato se lì un punto lo copre. Se non ci sta non lo scrive. */
+    private fun scriviSigla(
+        canvas: Canvas,
+        fascia: PezzoPercorso,
+        da: Float,
+        a: Float,
+        fondo: Float,
+        tondi: List<Pair<Float, Float>?>,
+    ) {
+        val sigla = colori.sigla(fascia.grado)
+        sigle.typeface = if (fascia.grado == Grado.STRADA) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+        val mezza = sigle.measureText(sigla) / 2 + dp(2f)
+        if (a - da < 2 * mezza) return
+        val riga = fondo - dp(3.5f)
+        val sopra = riga - sigle.textSize * 0.8f
+        fun coperta(x: Float) = tondi.any { tondo ->
+            tondo != null && tondo.second + dp(TONDO) > sopra && abs(tondo.first - x) < mezza + dp(TONDO)
+        }
+        val x = listOf((da + a) / 2, da + mezza, a - mezza).firstOrNull { !coperta(it) } ?: return
+        // Sulle righe non si leggerebbe.
+        if (fascia.grado == Grado.IGNOTO) {
+            canvas.drawRoundRect(x - mezza, sopra - dp(1f), x + mezza, riga + dp(2f), dp(2f), dp(2f), sottoSigla)
+        }
+        canvas.drawText(sigla, x, riga, sigle)
     }
 
     /**
@@ -172,5 +225,9 @@ class ProfiloView(context: Context, attributi: AttributeSet?) : View(context, at
         /** Il raggio dei tondi con il numero e dei pallini senza, in dp, bordo compreso. */
         const val TONDO = 7.5f
         const val PALLINO = 3.5f
+
+        /** Quanto dev'essere larga almeno una fascia di colore, e quanto è staccata dalla prossima, in dp. */
+        const val FASCIA = 3f
+        const val STACCO = 1f
     }
 }

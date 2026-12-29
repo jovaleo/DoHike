@@ -13,8 +13,8 @@ import org.mapsforge.map.layer.GroupLayer
 import org.mapsforge.map.layer.overlay.Polyline
 
 /**
- * La linea del percorso sulla mappa, viola. Dove non si sa quanto è difficile il sentiero dentro è chiara: di viola
- * restano solo i lati, perché si veda bene su ogni terreno. La legenda, in [Legenda], ripete colori e misure.
+ * La linea del percorso sulla mappa, viola. Dove la difficoltà può superare il limite dentro è chiara: di viola restano
+ * solo i lati, perché si veda bene su ogni terreno. La legenda, in [Legenda], ripete colori e misure.
  */
 class StratoPercorso(context: Context) : GroupLayer() {
 
@@ -27,7 +27,7 @@ class StratoPercorso(context: Context) : GroupLayer() {
         val linee: List<Polyline> = if (percorso == null) emptyList() else buildList {
             add(linea(percorso.punti, bordo))
             add(linea(percorso.punti, viola))
-            percorso.senzaDifficolta.forEach { add(linea(it, chiaro)) }
+            percorso.oltreIlLimite.forEach { add(linea(it, chiaro)) }
         }
         // La mappa si disegna fuori dalla schermata principale: non deve trovare l'elenco a metà.
         synchronized(this) {

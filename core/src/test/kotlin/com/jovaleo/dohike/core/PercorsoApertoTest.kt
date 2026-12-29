@@ -16,7 +16,7 @@ class PercorsoApertoTest {
     private val tappe = listOf(Punto(44.0343, 10.3216), Punto(44.05, 10.33))
     private val percorso = Percorso(
         listOf(PuntoPercorso(tappe[0], 0.0, 900.0), PuntoPercorso(tappe[1], 1_900.0, 1_000.0)),
-        1_900.0, 100.0, 0.0, emptyList(), null,
+        1_900.0, 100.0, 0.0, emptyList(),
     )
 
     @Test
