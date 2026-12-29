@@ -110,7 +110,7 @@
                     android:clipChildren="false"
                     android:orientation="horizontal">
 
-                    <!-- Apre registrazione, ricerca, uscite salvate, mappe, Google Maps e informazioni: res/menu/comandi.xml. -->
+                    <!-- Apre uscite, percorsi, ricerca, mappe, Google Maps e informazioni: res/menu/comandi.xml. -->
                     <ImageButton
                         android:id="@+id/pulsante_menu"
                         style="@style/PulsanteTondo"

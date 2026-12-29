@@ -23,6 +23,7 @@
     <string name="impostazioni">Impostazioni</string>
     <string name="fonti_mappa">© OpenStreetMap · OpenTopoMap (CC-BY-SA) · Waymarked Trails</string>
 
+    <string name="uscite">Uscite</string>
     <string name="registra_uscita">Registra l\'uscita</string>
     <string name="uscite_salvate">Uscite salvate</string>
     <string name="registrazione">Registrazione dell\'uscita</string>
@@ -82,6 +83,20 @@
     <string name="nascondi">Nascondi</string>
     <string name="elimina">Elimina</string>
     <string name="annulla">Annulla</string>
+
+    <string name="percorsi">Percorsi</string>
+    <string name="salva_percorso">Salva il percorso attuale</string>
+    <string name="percorsi_salvati">Percorsi salvati</string>
+    <string name="nome">Nome</string>
+    <string name="salva">Salva</string>
+    <string name="niente_da_salvare">Sulla mappa non c\'è un percorso da salvare.</string>
+    <string name="percorso_salvato">Percorso salvato nell\'elenco.</string>
+    <string name="percorso_non_salvato">Non riesco a salvare: controlla lo spazio.</string>
+    <string name="sostituire_percorso">C\'è già un percorso che si chiama «%1$s». Sostituirlo?</string>
+    <string name="sostituisci">Sostituisci</string>
+    <string name="cambia_nome">Cambia nome</string>
+    <string name="nessun_percorso">Non hai ancora salvato percorsi.</string>
+    <string name="eliminare_percorso">Eliminare per sempre il percorso «%1$s»?</string>
 
     <string name="apri_dettagli">Mostra i dettagli del percorso</string>
     <string name="chiudi_dettagli">Nascondi i dettagli del percorso</string>

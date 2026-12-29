@@ -3,6 +3,7 @@ package com.jovaleo.dohike.core
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.time.Instant
@@ -19,10 +20,19 @@ object Gpx {
     fun scrivi(nome: String, percorso: Percorso): String =
         scrivi(nome, percorso.punti.map { Triple(it.punto, it.quotaM, null) })
 
+    /**
+     * Un percorso da tenere sul telefono: in più ci sono i punti scelti, scritti come rotta, e i numeri che si vedono nel
+     * pannello. A rifare i conti dal tracciato verrebbero un po' diversi, perché BRouter misura la strada in un altro modo.
+     */
+    internal fun scriviSalvato(nome: String, tappe: List<Punto>, percorso: Percorso): String =
+        scrivi(nome, percorso.punti.map { Triple(it.punto, it.quotaM, null) }, tappe = tappe, numeri = percorso)
+
     private fun scrivi(
         nome: String,
         punti: List<Triple<Punto, Double?, Long?>>,
         foto: List<Foto> = emptyList(),
+        tappe: List<Punto> = emptyList(),
+        numeri: Percorso? = null,
     ): String = buildString {
         append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         append("<gpx version=\"1.1\" creator=\"DoHike\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
@@ -31,7 +41,17 @@ object Gpx {
             append("<time>").append(Instant.ofEpochMilli(una.ora)).append("</time><name>Foto</name>")
             append("<link href=\"").append(protetto(una.indirizzo)).append("\"/></wpt>\n")
         }
-        append("<trk><name>").append(protetto(nome)).append("</name><trkseg>\n")
+        if (tappe.isNotEmpty()) {
+            append("<rte>")
+            for (tappa in tappe) append("<rtept lat=\"${tappa.latitudine}\" lon=\"${tappa.longitudine}\"/>")
+            append("</rte>\n")
+        }
+        append("<trk><name>").append(protetto(nome)).append("</name>")
+        if (numeri != null) {
+            append("<extensions><numeri xmlns=\"com.jovaleo.dohike\" distanza=\"${numeri.distanzaM}\"")
+            append(" salita=\"${numeri.salitaM}\" discesa=\"${numeri.discesaM}\"/></extensions>")
+        }
+        append("<trkseg>\n")
         for ((punto, quota, ora) in punti) {
             append(String.format(Locale.ROOT, "<trkpt lat=\"%.6f\" lon=\"%.6f\">", punto.latitudine, punto.longitudine))
             quota?.let { append(String.format(Locale.ROOT, "<ele>%.1f</ele>", it)) }
@@ -61,8 +81,26 @@ object Gpx {
      * Un percorso da seguire: la traccia del file o, se non c'è, la rotta.
      * Un GPX non dice né la difficoltà né se i sentieri sono segnati: potrebbero esserlo tutti.
      */
-    fun leggiPercorso(file: InputStream): Percorso {
-        val documento = apri(file)
+    fun leggiPercorso(file: InputStream): Percorso = percorso(apri(file))
+
+    /** Un percorso scritto con [scriviSalvato]. */
+    internal fun leggiSalvato(file: File): PercorsoSalvato {
+        val documento = file.inputStream().use(::apri)
+        val numeri = documento.getElementsByTagNameNS("*", "numeri").item(0) as Element?
+            ?: throw IOException("Non è un percorso salvato dall'app")
+        return PercorsoSalvato(
+            file,
+            nome = testo(documento.documentElement, "name").orEmpty(),
+            tappe = punti(documento, "rtept").map { (_, punto) -> punto },
+            percorso = percorso(documento).copy(
+                distanzaM = numeri.getAttribute("distanza").toDouble(),
+                salitaM = numeri.getAttribute("salita").toDouble(),
+                discesaM = numeri.getAttribute("discesa").toDouble(),
+            ),
+        )
+    }
+
+    private fun percorso(documento: Document): Percorso {
         val nodi = punti(documento, "trkpt").ifEmpty { punti(documento, "rtept") }
         if (nodi.size < 2) throw IOException("Nel file non c'è un percorso")
 
@@ -100,6 +138,7 @@ object Gpx {
     private fun millisecondi(ora: String): Long? =
         runCatching { OffsetDateTime.parse(ora).toInstant().toEpochMilli() }.getOrNull()
 
-    private fun protetto(testo: String) =
-        testo.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+    /** Un testo qualunque dentro il file: quello che per XML vuol dire altro si scrive in un altro modo o si toglie. */
+    private fun protetto(testo: String) = testo.filterNot(Char::isISOControl)
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 }

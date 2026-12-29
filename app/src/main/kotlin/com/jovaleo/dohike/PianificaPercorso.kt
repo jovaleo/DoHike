@@ -30,6 +30,7 @@ import com.jovaleo.dohike.core.MotorePercorsi
 import com.jovaleo.dohike.core.Percorso
 import com.jovaleo.dohike.core.PercorsoAperto
 import com.jovaleo.dohike.core.PercorsoNonTrovato
+import com.jovaleo.dohike.core.PercorsoSalvato
 import com.jovaleo.dohike.core.PezzoPercorso
 import com.jovaleo.dohike.core.Previsioni
 import com.jovaleo.dohike.core.Punto
@@ -56,6 +57,7 @@ class PianificaPercorso(
     private val archivio: ArchivioZone,
     private val indietro: GestoIndietro,
     private val scopri: (Punto) -> Unit,
+    private val inquadra: (List<Punto>) -> Unit,
     private val file: () -> FileGpx,
     private val immagine: () -> ImmaginePercorso,
 ) {
@@ -124,6 +126,9 @@ class PianificaPercorso(
 
     /** Il percorso che si vede nel pannello, se c'è. */
     private var daEsportare: Percorso? = null
+
+    /** Se il percorso che si sta calcolando è uno appena riaperto: quando c'è va inquadrato tutto. */
+    private var riaperto = false
 
     /** Le cose da sapere anche con il pannello chiuso. */
     private var difficoltaIncerta: String? = null
@@ -245,6 +250,17 @@ class PianificaPercorso(
     /** Mostra un percorso già fatto, per esempio letto da un file. Toccando la mappa se ne comincia un altro. */
     fun mostraImportato(percorso: Percorso) = cambia(Scelta(importato = percorso))
 
+    /** Il percorso che si vede e i punti da cui viene, nessuno se è di un file. Nullo se non c'è niente da salvare. */
+    val attuale: Pair<List<Punto>, Percorso>?
+        get() = daEsportare?.takeIf { it.punti.size > 1 }?.let { itinerario.tappe to it }
+
+    /** Rimette sulla mappa un percorso salvato. Se ha i suoi punti si ricalcola: così ha le difficoltà e si può cambiare. */
+    fun riapri(salvato: PercorsoSalvato) {
+        if (salvato.tappe.isEmpty()) mostraImportato(salvato.percorso) else cambia(Scelta(Itinerario(salvato.tappe)))
+        inquadra(salvato.percorso.punti.map { it.punto })
+        riaperto = salvato.tappe.isNotEmpty()
+    }
+
     fun chiudi() {
         richiesta++
         fermaScaricamento()
@@ -319,6 +335,7 @@ class PianificaPercorso(
     private fun applica() {
         val (nuovo, importato) = storia.attuale
         richiesta++
+        riaperto = false
         motore.interrompi()
         segni.mostra(nuovo.tappe)
         segnaPosto(null)
@@ -374,7 +391,9 @@ class PianificaPercorso(
         esporta.visibility = View.VISIBLE
         condividi.visibility = View.VISIBLE
         disegna(percorso, tappe)
-        tappe.lastOrNull()?.let(scopri)
+        // Con i numeri il pannello copre più mappa di prima.
+        if (riaperto) inquadra(percorso.punti.map { it.punto }) else tappe.lastOrNull()?.let(scopri)
+        riaperto = false
         chiediMeteo(percorso)
         riconosciSentieri(percorso, tappe)
     }
@@ -466,7 +485,7 @@ class PianificaPercorso(
     }
 
     private fun esporta(percorso: Percorso) {
-        val nome = activity.getString(R.string.nome_percorso, Testi.distanza(percorso.distanzaM)).replace('\u00A0', ' ')
+        val nome = activity.nomeDi(percorso)
         file().esporta(nome, Gpx.scrivi(nome, percorso))
     }
 

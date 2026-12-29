@@ -2,20 +2,44 @@
 <!-- I comandi che si aprono dal pulsante del menu, per lasciare libera la mappa. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/menu_registra"
-        android:icon="@drawable/ic_registra"
+        android:icon="@drawable/ic_uscite"
         android:iconTint="@color/accento"
-        android:title="@string/registra_uscita" />
+        android:title="@string/uscite">
+        <menu>
+            <item
+                android:id="@+id/menu_registra"
+                android:icon="@drawable/ic_registra"
+                android:iconTint="@color/accento"
+                android:title="@string/registra_uscita" />
+            <item
+                android:id="@+id/menu_uscite_salvate"
+                android:icon="@drawable/ic_elenco"
+                android:iconTint="@color/accento"
+                android:title="@string/uscite_salvate" />
+        </menu>
+    </item>
+    <item
+        android:icon="@drawable/ic_percorsi"
+        android:iconTint="@color/accento"
+        android:title="@string/percorsi">
+        <menu>
+            <item
+                android:id="@+id/menu_salva_percorso"
+                android:icon="@drawable/ic_salva"
+                android:iconTint="@color/accento"
+                android:title="@string/salva_percorso" />
+            <item
+                android:id="@+id/menu_percorsi_salvati"
+                android:icon="@drawable/ic_elenco"
+                android:iconTint="@color/accento"
+                android:title="@string/percorsi_salvati" />
+        </menu>
+    </item>
     <item
         android:id="@+id/menu_cerca"
         android:icon="@drawable/ic_cerca"
         android:iconTint="@color/accento"
         android:title="@string/cerca_posto" />
-    <item
-        android:id="@+id/menu_uscite"
-        android:icon="@drawable/ic_uscite"
-        android:iconTint="@color/accento"
-        android:title="@string/uscite_salvate" />
     <item
         android:id="@+id/menu_mappe"
         android:icon="@drawable/ic_mappe"

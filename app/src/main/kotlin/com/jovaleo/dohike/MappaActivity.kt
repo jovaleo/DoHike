@@ -52,6 +52,7 @@ class MappaActivity : Activity(), LocationListener {
     private lateinit var vista: Vista
     private lateinit var strati: List<TileDownloadLayer>
     private lateinit var pianifica: PianificaPercorso
+    private lateinit var percorsi: Percorsi
     private lateinit var cerca: CercaPosto
     private lateinit var uscite: Uscite
     private lateinit var file: FileGpx
@@ -107,8 +108,9 @@ class MappaActivity : Activity(), LocationListener {
         pulsantePosizione = findViewById(R.id.pulsante_posizione)
 
         pianifica = PianificaPercorso(
-            this, mappa, findViewById(R.id.pannello), datiSentieri, indietro, vista::scopri, { file },
+            this, mappa, findViewById(R.id.pannello), datiSentieri, indietro, vista::scopri, ::inquadra, { file },
         ) { immagine }
+        percorsi = Percorsi(this, pianifica)
         file = FileGpx(this) { percorso ->
             pianifica.mostraImportato(percorso)
             inquadra(percorso.punti.map { it.punto })
@@ -191,13 +193,14 @@ class MappaActivity : Activity(), LocationListener {
     }
 
     override fun onDestroy() {
-        menu?.dismiss()
+        chiudiMenu()
         immagine.chiudi()
         cerca.chiudi()
         mappe.chiudi()
         informazioni.chiudi()
         nuovaVersione.chiudi()
         uscite.chiudi()
+        percorsi.chiudi()
         file.chiudi()
         pianifica.chiudi()
         mappa.destroyAll()
@@ -364,8 +367,10 @@ class MappaActivity : Activity(), LocationListener {
             setOnMenuItemClickListener { voce ->
                 when (voce.itemId) {
                     R.id.menu_registra -> uscite.comincia()
+                    R.id.menu_uscite_salvate -> uscite.mostraElenco()
+                    R.id.menu_salva_percorso -> percorsi.salva()
+                    R.id.menu_percorsi_salvati -> percorsi.mostraElenco()
                     R.id.menu_cerca -> cerca.apri()
-                    R.id.menu_uscite -> uscite.mostraElenco()
                     R.id.menu_mappe -> mappe.apri()
                     R.id.menu_google_maps -> scegliGoogleMaps()
                     R.id.menu_informazioni -> informazioni.apri()
@@ -374,6 +379,13 @@ class MappaActivity : Activity(), LocationListener {
             }
             show()
         }
+    }
+
+    /** I sottomenu sono finestre a parte: chiudere il menu non basta. */
+    private fun chiudiMenu() {
+        val aperto = menu ?: return
+        aperto.dismiss()
+        for (i in 0 until aperto.menu.size()) aperto.menu.getItem(i).subMenu?.close()
     }
 
     private fun mostraPosto(punto: Punto) {
